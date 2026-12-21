@@ -12,18 +12,99 @@ const pages = [
   ['/registration', 'Tracking'],
   ['/players3d', '3D players'],
   ['/motion', 'Motion'],
-  ['/assets/skeleton.html', 'Player'],
-  ['/assets/team.html', 'Team'],
+  ['/replay', 'Replay'],
 ];
-const groups = [['Collect', [0]], ['Calibrate', [1]], ['Reconstruct', [2, 3]], ['Replay', [4, 5]]];
+const groups = [['Collect', [0]], ['Calibrate', [1]], ['Reconstruct', [2, 3]], ['Replay', [4]]];
 const owner = {
   '/collect': 0, '/collect.html': 0, '/registration': 1, '/registration.html': 1,
   '/players3d': 2, '/players3d.html': 2, '/motion': 3, '/motion.html': 3,
-  '/assets/skeleton.html': 4, '/assets/team.html': 5,
+  '/replay': 4, '/replay.html': 4, '/assets/skeleton.html': 4, '/assets/team.html': 4,
 };
 const current = owner[location.pathname];
 
 if (brand) { brand.href = '/'; brand.setAttribute('aria-label', 'CourtVision3D overview'); }
+
+// ---------- Brand mark: a small shaded ball with its real seams, turning in 3D ----------
+// Seams on the unit sphere, as on the home page ball: two great circles and the two curved panels
+// |x| = .64 - .27 z^2. Each seam is a closed polyline of 3D points.
+const SEAMS = (() => {
+  const loops = [], n = 72;
+  loops.push(Array.from({length: n + 1}, (_, i) => [0, Math.cos(i / n * 2 * Math.PI), Math.sin(i / n * 2 * Math.PI)]));
+  loops.push(Array.from({length: n + 1}, (_, i) => [Math.cos(i / n * 2 * Math.PI), 0, Math.sin(i / n * 2 * Math.PI)]));
+  let zMax = 0;
+  for (let z = 0; z <= 1; z += 1e-4) { const x = .64 - .27 * z * z; if (x * x + z * z <= 1) zMax = z; }
+  for (const sx of [1, -1]) {
+    const loop = [];
+    for (const sy of [1, -1]) for (let i = 0; i <= 40; i++) {
+      const z = (sy > 0 ? -1 : 1) * zMax * Math.cos(i / 40 * Math.PI), x = .64 - .27 * z * z;
+      loop.push([sx * x, sy * Math.sqrt(Math.max(0, 1 - x * x - z * z)), z]);
+    }
+    loop.push(loop[0]); loops.push(loop);
+  }
+  return loops;
+})();
+function drawMark(canvas, yaw, pitch, squash = 0) {
+  const dpr = Math.min(3, devicePixelRatio || 1), css = 30, size = Math.round(css * dpr);
+  if (canvas.width !== size) { canvas.width = canvas.height = size; }
+  const ctx = canvas.getContext('2d'), c = size / 2, r = size * .45;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, size, size);
+  ctx.translate(c, c); ctx.scale(1 + squash * .5, 1 - squash); ctx.translate(-c, -c);
+  // Leather: lit from the upper left, darker towards the rim.
+  const g = ctx.createRadialGradient(c - r * .38, c - r * .42, r * .08, c, c, r);
+  g.addColorStop(0, '#f39a5c'); g.addColorStop(.45, '#d66a2e'); g.addColorStop(.85, '#a84a1c'); g.addColorStop(1, '#6e2c0e');
+  ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, size * .045); ctx.strokeStyle = '#1e120b';
+  for (const loop of SEAMS) {
+    let prev = null;
+    for (const [x, y, z] of loop) {
+      const x1 = cy * x + sy * z, z1 = -sy * x + cy * z;        // turn about the vertical axis
+      const y2 = cp * y - sp * z1, z2 = sp * y + cp * z1;       // then tilt towards the viewer
+      const q = [c + r * x1, c - r * y2, z2];
+      if (prev && prev[2] > 0 && q[2] > 0) {
+        ctx.globalAlpha = Math.min(1, Math.min(prev[2], q[2]) * 4);   // seams fade over the limb
+        ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      }
+      prev = q;
+    }
+  }
+  ctx.globalAlpha = 1;
+  // Soft specular highlight and a thin rim light.
+  const s = ctx.createRadialGradient(c - r * .42, c - r * .48, 0, c - r * .42, c - r * .48, r * .55);
+  s.addColorStop(0, 'rgb(255 240 220 / .55)'); s.addColorStop(1, 'rgb(255 240 220 / 0)');
+  ctx.fillStyle = s; ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = Math.max(1, size * .03); ctx.strokeStyle = 'rgb(255 214 170 / .35)';
+  ctx.beginPath(); ctx.arc(c, c, r - ctx.lineWidth / 2, Math.PI * .85, Math.PI * 1.45); ctx.stroke();
+}
+if (brand) {
+  const mark = document.createElement('canvas');
+  mark.className = 'brand-mark'; mark.setAttribute('aria-hidden', 'true');
+  brand.prepend(mark);
+  const REST = .62, PITCH = -.42;
+  let yaw = REST, speed = 0, hover = false, raf = 0, prev = 0, t0 = 0;
+  drawMark(mark, yaw, PITCH);
+  const spin = (now) => {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+    // Hover spins the ball; on leave it eases back to its resting face.
+    speed += ((hover ? 5.5 : 0) - speed) * Math.min(1, dt * 5);
+    yaw += speed * dt;
+    if (!hover) {
+      const home = REST + Math.round((yaw - REST) / (2 * Math.PI)) * 2 * Math.PI;
+      yaw += (home - yaw) * Math.min(1, dt * (speed < 1 ? 6 : 1.5));
+    }
+    const entrance = Math.max(0, 1 - (now - t0) / 900);   // one turn in with the page
+    drawMark(mark, yaw - entrance * entrance * Math.PI * 1.4, PITCH);
+    if (hover || speed > .02 || Math.abs(Math.sin((yaw - REST) / 2)) > .002 || entrance > 0) raf = requestAnimationFrame(spin);
+    else { raf = 0; yaw = REST; drawMark(mark, yaw, PITCH); }
+  };
+  const run = () => { if (!raf && !reduced.matches) { prev = performance.now(); raf = requestAnimationFrame(spin); } };
+  if (!reduced.matches) { t0 = performance.now(); run(); }
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    brand.addEventListener('pointerenter', () => { hover = true; run(); });
+    brand.addEventListener('pointerleave', () => { hover = false; run(); });
+  }
+  addEventListener('resize', () => { if (!raf) drawMark(mark, yaw, PITCH); });
+}
 
 const links = pages.map(([path, label], i) => {
   const link = document.createElement('a');
@@ -56,8 +137,8 @@ export function updateNavigation(frame) {
   const jointsFrame=frame===657||location.pathname==='/ankles'?657:frame===697&&['/joints','/assets/player.html'].includes(location.pathname)?697:643;
   const sample=jointsFrame===657?'657-04':jointsFrame===697?'697-05':'643-05';
   const hrefs = ['/collect', '/registration?frame_id='+clip, '/players3d?frame_id='+key,
-    '/motion?frame_id='+motion, '/assets/skeleton.html?frame_id='+motion, '/assets/team.html?frame_id='+motion];
-  const notes = ['Points and lines', 'TDK 640–735', 'TDK keyframes', 'TDK 643–697', 'Black #16', '9 players'];
+    '/motion?frame_id='+motion, '/replay?frame_id='+motion];
+  const notes = ['Points and lines', 'TDK 640–735', 'TDK keyframes', 'TDK 643–697', '9 players'];
   links.forEach((link, i) => {
     link.href = hrefs[i];
     link.lastElementChild.textContent = notes[i];
@@ -91,6 +172,7 @@ function settle(instant) {
 }
 nav.addEventListener('click', e => {
   const link = e.target.closest('a');
+  if (link && !reduced.matches) { link.classList.remove('pulse'); void link.offsetWidth; link.classList.add('pulse'); }
   if (!link || link === links[current]) return;
   try { sessionStorage.setItem('cv3d-nav-from', JSON.stringify(rectOf(links[current] || link))); } catch { /* ignore */ }
   if (links[current]) place(rectOf(link));
@@ -103,6 +185,27 @@ if (from && !reduced.matches && links[current]) {
 } else settle(true);
 addEventListener('resize', () => settle(true));
 document.fonts?.ready.then(() => settle(true));
+// The header enters with a slight scale, so measurements taken during it are a little short: settle again once it ends.
+header?.addEventListener('animationend', e => { if (e.target === header) settle(false); });
+
+// ---------- Hover glow: one lens glides between links, mouse only ----------
+const glow = document.createElement('span');
+glow.className = 'nav-hover';
+glow.setAttribute('aria-hidden', 'true');
+nav.prepend(glow);
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  nav.addEventListener('pointerover', e => {
+    const link = e.target.closest('a');
+    if (!link || !nav.contains(link)) return;
+    const r = rectOf(link), entering = !glow.classList.contains('on');
+    glow.classList.toggle('instant', entering);
+    glow.style.transform = `translate(${r.x}px, ${r.y}px)`;
+    glow.style.width = r.w + 'px'; glow.style.height = r.h + 'px';
+    if (entering) void glow.offsetWidth;
+    glow.classList.remove('instant'); glow.classList.add('on');
+  });
+  nav.addEventListener('pointerleave', () => glow.classList.remove('on'));
+}
 
 // ---------- Theme ----------
 const toggle = document.createElement('button');

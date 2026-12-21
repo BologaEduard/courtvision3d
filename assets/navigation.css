@@ -1,49 +1,72 @@
-/* ---------- Glass top bar ---------- */
+/* ---------- Glass top bar ----------
+   A floating pane of frosted glass: brand left, the four stages centred, theme on the right.
+   Not sticky: nothing may cover a precision image while it is hovered. Heights stay whole pixels. */
 header.topbar {
-  /* Not sticky: nothing may cover a precision image while it is hovered. */
   position: relative; z-index: 40;
-  height: 64px; min-height: 64px;
-  padding: 0 max(24px, (100% - 1740px)/2);
-  gap: clamp(20px, 3vw, 56px);
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
-  border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 24px;
+  width: min(100% - 24px, 1776px); height: 76px; min-height: 76px; margin: 12px auto 0; padding: 0 16px 0 22px;
+  border-radius: 22px; border: 1px solid var(--glass-edge);
+  background: linear-gradient(180deg, var(--glass-hi), var(--glass));
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 2px 6px -3px rgb(0 0 0 / .12), 0 22px 44px -28px var(--glass-shadow);
+  font-family: var(--font-display); font-optical-sizing: auto;
+  animation: cv-header-in 620ms var(--ease-out) backwards;
 }
-.brand { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; font-stretch: 106%; font-weight: 640; letter-spacing: -.025em; }
-/* The mark is a ball drawn with its real seams: two great circles and the two curved panels. */
-.brand::before {
-  content: ""; width: 22px; height: 22px; flex-shrink: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23c4602a'/%3E%3Cg fill='none' stroke='%231c130d' stroke-width='1.25'%3E%3Cpath d='M12 1v22M1 12h22M4.7 4.3c3.1 2.3 3.1 13.1 0 15.4M19.3 4.3c-3.1 2.3-3.1 13.1 0 15.4'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+@keyframes cv-header-in { from { opacity: 0; transform: translateY(-14px) scale(.985); } }
+.brand {
+  grid-column: 1; justify-self: start; display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0;
+  font-size: 22px; font-weight: 680; font-stretch: 96%; letter-spacing: -.035em;
 }
+/* The mark is drawn by navigation.js: a shaded ball with its real seams, turning in 3D. */
+.brand-mark { width: 30px; height: 30px; flex-shrink: 0; filter: drop-shadow(0 3px 3px rgb(40 20 6 / .3)); }
 
 /* ---------- Grouped navigation: Collect, Calibrate, Reconstruct, Replay ---------- */
-#tools { position: relative; display: flex; align-self: stretch; align-items: stretch; gap: 6px; flex: 1; }
-.nav-group { display: grid; align-content: center; gap: 1px; padding: 8px 10px 8px 0; position: relative; }
+#tools { grid-column: 2; grid-row: 1; position: relative; display: flex; align-self: stretch; align-items: stretch; gap: 4px; }
+.nav-group { display: grid; align-content: center; gap: 2px; padding: 8px 8px 8px 0; position: relative; }
 .nav-group + .nav-group { padding-left: 12px; }
-.nav-group + .nav-group::before { content: ""; position: absolute; left: 0; top: 30%; bottom: 30%; width: 1px; background: var(--line-strong); }
-.nav-label { font-size: 12px; color: var(--muted); padding-left: 11px; }
+.nav-group + .nav-group::before { content: ""; position: absolute; left: 0; top: 28%; bottom: 28%; width: 1px; background: var(--line-strong); }
+.nav-label { font-size: 12.5px; font-weight: 500; color: var(--muted); padding-left: 12px; }
 .nav-links { display: flex; gap: 2px; }
 #tools a {
-  position: relative; z-index: 1;
-  display: grid; align-content: center; padding: 5px 11px; border-radius: 99px;
-  color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; line-height: 1.25; white-space: nowrap;
-  transition: color var(--t-hover) ease, background-color var(--t-hover) ease;
+  position: relative; z-index: 2;
+  display: grid; align-content: center; padding: 6px 12px; border-radius: 99px;
+  color: var(--ink); text-decoration: none; font-weight: 560; font-size: 16.5px; font-stretch: 94%; letter-spacing: -.012em;
+  line-height: 1.2; white-space: nowrap;
+  transition: color var(--t-hover) ease, scale 420ms cubic-bezier(.34, 1.56, .64, 1);
 }
-#tools small { display: none; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+#tools a:active { scale: .93; transition-duration: 90ms; }
+#tools small { display: none; font-size: 12.5px; font-weight: 400; color: var(--muted); font-family: "Archivo", system-ui, sans-serif; }
 #tools a[aria-current] { color: var(--action-ink); }
-@media (hover: hover) and (pointer: fine) { #tools a:not([aria-current]):hover { background: var(--accent-soft); } }
+/* A click sends a ring out of the link before the next page arrives. */
+#tools a.pulse::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--accent); animation: cv-ring 520ms var(--ease-out) forwards;
+}
+@keyframes cv-ring { to { opacity: 0; transform: scale(1.35, 1.6); } }
 .nav-indicator {
-  position: absolute; z-index: 0; left: 0; top: 0; height: 0; width: 0; border-radius: 99px;
-  background: var(--action); box-shadow: 0 6px 16px -8px rgb(0 0 0 / .45);
-  transition: transform var(--t-reveal) var(--ease-out), width var(--t-reveal) var(--ease-out), opacity var(--t-ui) ease;
+  position: absolute; z-index: 1; left: 0; top: 0; height: 0; width: 0; border-radius: 99px;
+  background: var(--action);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 8px 18px -8px rgb(0 0 0 / .5);
+  transition: transform 520ms cubic-bezier(.34, 1.3, .64, 1), width 520ms cubic-bezier(.34, 1.3, .64, 1), opacity var(--t-ui) ease;
   pointer-events: none;
 }
 .nav-indicator.instant { transition: none; }
+/* Hover glow: one soft lens that glides from link to link (mouse only). */
+.nav-hover {
+  position: absolute; z-index: 0; left: 0; top: 0; width: 0; height: 0; border-radius: 99px; pointer-events: none; opacity: 0;
+  background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--accent) 30%, transparent), var(--accent-soft) 70%);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 6px 18px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: transform 420ms cubic-bezier(.34, 1.4, .64, 1), width 420ms cubic-bezier(.34, 1.4, .64, 1),
+    height 420ms var(--ease-out), opacity 240ms ease;
+}
+.nav-hover.instant { transition: opacity 240ms ease; }
+.nav-hover.on { opacity: 1; }
 
 /* ---------- Theme toggle: sun and moon share one disc ---------- */
 .theme-toggle {
-  order: 5; position: relative; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%;
+  grid-column: 3; grid-row: 1; justify-self: end;
+  order: 5; position: relative; flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%;
   border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink);
   display: grid; place-items: center; padding: 0;
   transition: border-color var(--t-hover) ease, background-color var(--t-hover) ease, transform var(--t-press) var(--ease-out);
@@ -95,13 +118,13 @@ html.theme-switching::view-transition-old(root), html.theme-switching::view-tran
 #line-controls, #line-target { scroll-margin-top: 12px; }
 .task-heading { flex-wrap: wrap; }
 @media (min-width: 981px) {
-  .lines-image .canvas-wrap { height: clamp(280px, calc(100dvh - 393px), 760px); }
+  .lines-image .canvas-wrap { height: clamp(280px, calc(100dvh - 417px), 760px); }
 }
 
 /* ---------- Collapsed menu ---------- */
-@media (max-width: 1180px) {
-  header.topbar { height: auto; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; padding: 0 16px; }
-  .brand { margin-right: auto; }
+@media (max-width: 1260px) {
+  header.topbar { display: flex; height: auto; min-height: 0; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; padding: 0 12px 0 16px; border-radius: 18px; }
+  .brand { margin-right: auto; font-size: 20px; }
   .menu-button {
     display: block; order: 3; min-height: 44px; margin: 10px 0; padding: 0 16px; border-radius: 99px;
     border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font-weight: 600;
@@ -120,7 +143,7 @@ html.theme-switching::view-transition-old(root), html.theme-switching::view-tran
   #tools small { display: block; }
   #tools a[aria-current] { background: var(--action); }
   #tools a[aria-current] small { color: inherit; opacity: .75; }
-  .nav-indicator { display: none; }
+  .nav-indicator, .nav-hover { display: none; }
   .line-modes a { padding: 10px 0; }
   .scene-links { gap: 0 16px; }
   .scene-links a { min-height: 44px; }
@@ -133,6 +156,9 @@ html.theme-switching::view-transition-old(root), html.theme-switching::view-tran
   #p3-workspace .image-toolbar span { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav-indicator, .theme-toggle .rays, .theme-toggle .bite { transition: none !important; }
+  .nav-indicator, .nav-hover, .theme-toggle .rays, .theme-toggle .bite { transition: none !important; }
+  header.topbar { animation: none; }
+  #tools a, #tools a:active { scale: none; }
+  #tools a.pulse::after { display: none; }
   [aria-expanded="true"] ~ #tools .nav-group { animation-name: cv-fade !important; }
 }

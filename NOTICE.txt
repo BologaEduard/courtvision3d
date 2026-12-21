@@ -9,6 +9,13 @@ the Fontsource package @fontsource-variable/archivo 5.3.1) is bundled under
 /assets/fonts/. Copyright 2020 The Archivo Project Authors
 (https://github.com/Omnibus-Type/Archivo). SIL Open Font Licence 1.1.
 Full licence: /assets/fonts/OFL-Archivo.txt
+
+Bricolage Grotesque (variable, width, weight and optical-size axes; latin and
+latin-ext subsets from the Fontsource package
+@fontsource-variable/bricolage-grotesque 5.3.2) is bundled under /assets/fonts/
+and used for the header. Copyright 2022 The Bricolage Grotesque Project Authors
+(https://github.com/ateliertriay/bricolage). SIL Open Font Licence 1.1.
+Full licence: /assets/fonts/OFL-BricolageGrotesque.txt
 Provenance: /assets/fonts/provenance.json
 
 The 3D positions, poses and point clouds shown here are outputs of a local

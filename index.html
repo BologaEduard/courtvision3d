@@ -53,14 +53,13 @@
           <div class="ov-stage-head"><h2>Calibrate</h2><p class="ov-status" role="status" aria-live="polite">Loading tracking…</p></div>
           <p class="ov-figure"><span class="ov-num" id="ov-median" data-skeleton>0</span><span class="ov-unit">px median error</span></p>
           <p class="ov-caption">Court position on held-out frames, compared with no tracking.</p>
-          <div class="ov-bars" id="ov-bars" aria-hidden="true">
-            <span class="ov-bar-label">Tracked</span><span class="ov-bar"><i id="ov-bar-tracked"></i></span>
-            <span class="ov-bar-label">Static</span><span class="ov-bar"><i id="ov-bar-static"></i></span>
+          <div class="ov-bars" id="ov-bars">
+            <span class="ov-bar-label">Tracked</span><span class="ov-bar" aria-hidden="true"><i id="ov-bar-tracked"></i></span><span class="ov-bar-value"><span id="ov-bar-tracked-value">–</span> px</span>
+            <span class="ov-bar-label">Without tracking</span><span class="ov-bar" aria-hidden="true"><i id="ov-bar-static"></i></span><span class="ov-bar-value"><span id="ov-static">–</span> px</span>
           </div>
           <dl class="ov-facts">
-            <div><dt>p90</dt><dd><span id="ov-p90">–</span> px</dd></div>
-            <div><dt>Without tracking</dt><dd><span id="ov-static">–</span> px</dd></div>
-            <div><dt>Frames</dt><dd id="ov-reg-frames">–</dd></div>
+            <div><dt>90th percentile</dt><dd><span id="ov-p90">–</span> px</dd></div>
+            <div><dt>Registered frames</dt><dd id="ov-reg-frames">–</dd></div>
           </dl>
           <nav class="ov-links" aria-label="Calibrate tools"><a class="button" href="/registration">Tracking</a></nav>
         </section>
@@ -80,7 +79,7 @@
             <div><dt><i class="ov-dot white" aria-hidden="true"></i>White</dt><dd><span class="ov-num" id="ov-white" data-skeleton>0</span></dd></div>
           </dl>
           <figure class="ov-court">
-            <a class="ov-court-link" href="/assets/team.html" aria-label="Open the team replay">
+            <a class="ov-court-link" href="/replay" aria-label="Open the replay">
               <canvas id="ov-court" role="img" aria-label="Top view of the 28 by 15 metre court with each player's pelvis path replayed"></canvas>
             </a>
           </figure>
@@ -89,7 +88,7 @@
             <span class="ov-frame">Frame <span id="ov-frame">–</span></span>
             <span class="ov-progress" aria-hidden="true"><i id="ov-progress"></i></span>
           </div>
-          <nav class="ov-links" aria-label="Replay tools"><a class="button" href="/assets/team.html">Team</a><a class="button" href="/assets/skeleton.html">Player</a></nav>
+          <nav class="ov-links" aria-label="Replay tools"><a class="button" href="/replay">All players</a><a class="button" href="/replay?player=T34&amp;view=focus">#16 in focus</a></nav>
         </section>
       </div>
     </div>
@@ -97,7 +96,7 @@
 <footer class="site-footer">
   <p>CourtVision3D is an independent research demonstration. Court positions, 3D poses and heights are model estimates, not measurements.</p>
   <p>Source footage: <a href="https://www.youtube.com/watch?v=721_GUZ_49o" rel="noopener noreferrer">BME-MAFC vs. Eszterházy SC, CAMUGO Channel 3 (YouTube)</a>. The footage belongs to its rights holders; attribution does not grant a reuse licence or imply endorsement. Images may show identifiable players.</p>
-  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/Omnibus-Type/Archivo" rel="noopener noreferrer">Archivo</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
+  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/Omnibus-Type/Archivo" rel="noopener noreferrer">Archivo</a> and <a href="https://github.com/ateliertriay/bricolage" rel="noopener noreferrer">Bricolage Grotesque</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
   <p>No analytics, cookies or accounts; only the light or dark preference is stored in this browser. GitHub Pages logs visitor IP addresses for security (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noopener noreferrer">details</a>). © 2026 CourtVision3D. Code and data on this site are not licensed for reuse.</p>
 </footer>
 </body></html>

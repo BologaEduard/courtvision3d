@@ -8,8 +8,8 @@ let data,index=0,playing=false,base=0,start=0,raf;
 function draw(i){
   index=i;
   const r=data.frames[i];
-  $('replay3d').href='/assets/skeleton.html?frame_id='+r.frame;
-  $('team3d').href='/assets/team.html?frame_id='+r.frame+'&player=T34';
+  $('replay3d').href='/replay?frame_id='+r.frame+'&player=T34&view=focus';
+  $('team3d').href='/replay?frame_id='+r.frame+'&player=T34&view=team';
   source.drawImage(atlas,i%11*336,Math.floor(i/11)*336,336,336,0,0,672,672);
   ctx.drawImage(source.canvas,0,0);
   const mark=$('reviewed').checked?marks.get(r.frame):null;

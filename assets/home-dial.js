@@ -197,7 +197,10 @@ export function createDial({ box, canvas, tabs, region, onSettle }) {
     return stopIndex(target);
   }
 
+  // A short click on the ball (not a press, not a drag) makes it bounce a few times.
+  let down = null, bounce = -1, bx = 0, by = 0, br = 0;
   canvas.addEventListener('pointerdown', (e) => {
+    down = { x: e.clientX, y: e.clientY, t: e.timeStamp }; // event time, not handler time: a long frame must not look like a press
     dragging = true; last = [e.clientX, e.clientY]; lastT = performance.now(); omega = 0;
     canvas.setPointerCapture(e.pointerId); canvas.classList.add('dragging');
   });
@@ -215,7 +218,14 @@ export function createDial({ box, canvas, tabs, region, onSettle }) {
     target = Math.round((psi + omega * .16) / QUARTER) * QUARTER;
     if (reduced.matches) psi = target;
   };
-  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointerup', (e) => {
+    if (down && !reduced.matches && e.timeStamp - down.t < 350 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) {
+      const rect = canvas.getBoundingClientRect();
+      if (Math.hypot(e.clientX - rect.left - bx, e.clientY - rect.top - by) < br) { bounce = 0; box.dataset.bouncing = ''; kick(); }
+    }
+    down = null;
+    endDrag();
+  });
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -267,6 +277,25 @@ export function createDial({ box, canvas, tabs, region, onSettle }) {
   const qYaw = new THREE.Quaternion(), qTilt = new THREE.Quaternion(), qLean = new THREE.Quaternion(), euler = new THREE.Euler();
   const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 
+  // Bounce profile: a quick press down to the floor, three falling arcs, then back to the hover height.
+  const CONTACT = -.11, G = 22, ARCS = [.62, .26, .09].map(h => Math.sqrt(8 * (h - CONTACT) / G));
+  const PRESS = .08, SETTLE = .24, BOUNCE_END = PRESS + ARCS.reduce((a, b) => a + b, 0) + SETTLE;
+  function bounceAt(s) {
+    let y, squash = 0, edge = PRESS;
+    if (s < PRESS) y = CONTACT * (s / PRESS) ** 2;
+    else {
+      y = null;
+      for (const T of ARCS) {
+        squash = Math.max(squash, .13 * Math.exp(-(((s - edge) / .035) ** 2)) * (T / ARCS[0]));
+        if (y === null && s < edge + T) { const u = s - edge; y = CONTACT + G / 2 * u * (T - u); }
+        edge += T;
+      }
+      squash = Math.max(squash, .06 * Math.exp(-(((s - edge) / .035) ** 2)));
+      if (y === null) { const u = Math.min(1, (s - edge) / SETTLE); y = CONTACT * (1 - u) ** 3; }
+    }
+    return { y, squash };
+  }
+
   function loop(now) {
     if (!visible || document.hidden) { running = false; return; }
     const dt = Math.min((now - prev) / 1000, .05); prev = now;
@@ -286,10 +315,18 @@ export function createDial({ box, canvas, tabs, region, onSettle }) {
     ball.spin.quaternion.copy(qYaw).multiply(BASE);
     qLean.setFromEuler(euler.set((.5 - ptrS.y) * .12 * (still ? 0 : 1), (ptrS.x - .5) * .16 * (still ? 0 : 1), 0));
     ball.group.quaternion.copy(qLean).multiply(qTilt);
-    const bob = Math.sin(t * 1.4) * .035;
+    let bob = Math.sin(t * 1.4) * .035, squash = 0;
+    if (bounce >= 0) {
+      bounce += dt;
+      const b = bounceAt(bounce), fade = Math.min(1, bounce / PRESS);
+      bob = bob * (1 - fade) + b.y; squash = b.squash;
+      if (bounce >= BOUNCE_END) { bounce = -1; delete box.dataset.bouncing; }
+    }
     ball.group.position.y = bob;
-    shadow.material.uniforms.uK.value = .5 - bob * 2;
-    shadow.scale.setScalar(1 + bob * .6);
+    ball.group.scale.set(1 + squash * .55, 1 - squash, 1 + squash * .55);
+    // Higher ball, lighter and wider shadow; on the floor, a darker, tighter one.
+    shadow.material.uniforms.uK.value = Math.min(.68, Math.max(.14, .5 - bob * (bob < 0 ? 1.6 : .65)));
+    shadow.scale.setScalar(Math.max(.88, 1 + bob * .5));
     dialU.uPsi.value = psi;
     key.position.set(-4 + (ptrS.x - .5) * 8, 5 + (ptrS.y - .5) * 5, 5);
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -299,7 +336,8 @@ export function createDial({ box, canvas, tabs, region, onSettle }) {
     // Labels ride the ring; the one behind the ball is hidden.
     centre.set(0, bob, 0).project(camera);
     edge.set(1, bob, 0).project(camera);
-    const bx = (centre.x + 1) / 2 * W, by = (1 - centre.y) / 2 * H, br = Math.abs((edge.x - centre.x) / 2 * W);
+    bx = (centre.x + 1) / 2 * W; by = (1 - centre.y) / 2 * H; br = Math.abs((edge.x - centre.x) / 2 * W);
+    canvas.__ball = { x: bx, y: by, r: br };   // read-only test hook, CSS px from the canvas corner
     const halfWidths = tabs.map(el => el.offsetWidth / 2);  // read before writing, one layout per frame
     tabs.forEach((el, k) => {
       const a = Math.PI / 2 - k * QUARTER - psi, s = Math.sin(a);

@@ -2,9 +2,12 @@ import * as T from './vendor/three/three.module.js';
 import {court, themeScene, cssColor} from './court-scene.js';
 import {updateNavigation} from './navigation.js';
 
+// Replay: the nine fitted players, with #16 (T34) taken from the fit with hand-checked foot contacts, in an
+// All players view (camera frame) or a Focus view (one player's crop, 3D follows them).
 // Court data is left-handed (x right, y towards the camera, z up). The Three.js scene,
 // like court-scene.js and player.js, is right-handed: world = (x, 15 - y, z).
-const W = 960, H = 540, LAST = 54;
+const W = 960, H = 540, LAST = 54, CROP = 672, REVIEWED = 'T34';
+const REVIEW_FRAMES = [643, 657, 676, 684, 687, 697];
 const $ = id => document.getElementById(id);
 const canvas = $('orbit'), ctx = $('source').getContext('2d');
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(35, 1, .05, 140);
@@ -16,16 +19,47 @@ const statusText = {
   observed: 'Detected in this frame.',
   overlap: 'Detected, but another player overlaps, so the image counts half.',
   box_anomaly: 'Detected with a cut or merged box, so the image counts a quarter.',
-  no_detection: 'Not detected in this frame. The position is bridged from the neighbouring frames.'
+  no_detection: 'Not detected in this frame. The position is bridged from the neighbouring frames.',
+  reviewed: 'Fit with hand-checked foot contacts.'
 };
 const up = new T.Vector3(0, 1, 0), frames = [];
-let data, renderer, index = 0, playing = false, last, elapsed = 0, raf;
+const atlas = new Image();
+let data, reviewed, crop = null, view = 'team', renderer, index = 0, playing = false, last, elapsed = 0, raf;
 let yaw = -1.25, pitch = .62, zoom = 1, preset = 'reset', drag, selected = 'T34', show = 'all';
 const players = [];
 let well = null;
 addEventListener('cv3d-theme', () => { well = null; });
 
 const world = p => new T.Vector3(p[0], 15-p[1], p[2]);
+
+// #16 in every view comes from the reviewed fit; its frame list must match the team data.
+function loadReviewed(team, single) {
+  const p = team.players.find(q => q.identity === REVIEWED);
+  if (!p || single.frames.length !== team.frames.length || single.frames.some((r, i) => r.frame !== team.frames[i])) {
+    throw Error('Reviewed fit does not match the team frames');
+  }
+  p.frames = p.frames.map((row, i) => ({...row, xyz: single.frames[i].xyz, status: 'reviewed'}));
+  p.reviewed = true;
+}
+
+// Court metres -> 960x540 pixel centres with this frame's camera: d = (X - C) R, u = f d0/d2 + cx.
+function projectToFrame(xyz, cam) {
+  const R = cam.R_cam_to_court, C = cam.centre_m, f = cam.focal_px, [cx, cy] = data.principal_px;
+  return xyz.map(X => {
+    const v = [X[0]-C[0], X[1]-C[1], X[2]-C[2]];
+    const d = [0, 1, 2].map(k => v[0]*R[0][k]+v[1]*R[1][k]+v[2]*R[2][k]);
+    return [f*d[0]/d[2]+cx, f*d[1]/d[2]+cy];
+  });
+}
+const framePoints = (p, i) => p.reviewed ? projectToFrame(p.frames[i].xyz, data.cameras[i]) : p.frames[i].uv;
+
+// Square crop around a player's image points, at least 120 px.
+function cropBox(uv) {
+  const xs = uv.map(q => q[0]), ys = uv.map(q => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const side = Math.max(120, Math.max(x1-x0, y1-y0)*1.35);
+  return {x: (x0+x1)/2-side/2, y: (y0+y1)/2-side/2, side};
+}
 
 function label(p) {
   return (p.team === 'black' ? 'Black' : 'White')+' '+(p.jersey ? '#'+p.jersey : 'track '+p.track);
@@ -117,23 +151,58 @@ function render() {
   renderer.setScissorTest(false);
 }
 
+function focusView() {
+  const p = players.find(q => q.identity === selected), row = p.frames[index];
+  well ??= cssColor('--stage-well', $('study')) || '#1a1612';
+  ctx.fillStyle = well; ctx.fillRect(0, 0, CROP, CROP);
+  let uv;
+  if (p.reviewed) {
+    // The reviewed fit's own 336 px crop and its 12 image joints (2x, pixel centres).
+    crop = null;
+    ctx.drawImage(atlas, index%11*336, Math.floor(index/11)*336, 336, 336, 0, 0, CROP, CROP);
+    uv = reviewed.frames[index].uv.map(q => q.map(v => 2*v+1));
+  } else {
+    crop = cropBox(row.uv);
+    const k = CROP/crop.side;
+    ctx.drawImage(frames[index], crop.x, crop.y, crop.side, crop.side, 0, 0, CROP, CROP);
+    uv = row.uv.slice(0, 12).map(([u, v]) => [(u-crop.x)*k, (v-crop.y)*k]);
+  }
+  if (!$('overlay').checked) return;
+  const [ink, rim] = palettes[p.team], faded = row.status === 'no_detection';
+  ctx.lineCap = 'round'; ctx.globalAlpha = faded ? .55 : 1; ctx.setLineDash(faded ? [10, 10] : []);
+  for (const [a, b] of edges) {
+    if (a >= 12 || b >= 12) continue;
+    ctx.beginPath(); ctx.moveTo(...uv[a]); ctx.lineTo(...uv[b]);
+    ctx.lineWidth = 9; ctx.strokeStyle = rim; ctx.stroke();
+    ctx.lineWidth = 5; ctx.strokeStyle = ink; ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const [x, y] of uv) {
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI*2); ctx.fillStyle = ink; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = rim; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
 function overlay() {
+  if (view === 'focus') { focusView(); return; }
+  crop = null;
   ctx.drawImage(frames[index], 0, 0, W, H);
   if (!$('overlay').checked) return;
   ctx.lineCap = 'round';
   const order = players.filter(visible).sort((a, b) => (a.identity === selected) - (b.identity === selected));
   for (const p of order) {
-    const row = p.frames[index], [ink, rim] = palettes[p.team], chosen = p.identity === selected;
+    const row = p.frames[index], uv = framePoints(p, index), [ink, rim] = palettes[p.team], chosen = p.identity === selected;
     ctx.globalAlpha = row.status === 'no_detection' ? .5 : 1;
     ctx.setLineDash(row.status === 'no_detection' ? [5, 5] : []);
     for (const [a, b] of edges) {
       if (a >= 12 || b >= 12) continue;
-      ctx.beginPath(); ctx.moveTo(...row.uv[a]); ctx.lineTo(...row.uv[b]);
+      ctx.beginPath(); ctx.moveTo(...uv[a]); ctx.lineTo(...uv[b]);
       ctx.lineWidth = chosen ? 6 : 4.5; ctx.strokeStyle = chosen ? '#eaaa52' : rim; ctx.stroke();
       ctx.lineWidth = chosen ? 3 : 2.2; ctx.strokeStyle = ink; ctx.stroke();
     }
     ctx.setLineDash([]);
-    for (const [x, y] of row.uv.slice(0, 12)) {
+    for (const [x, y] of uv.slice(0, 12)) {
       ctx.beginPath(); ctx.arc(x, y, chosen ? 3.4 : 2.6, 0, Math.PI*2);
       ctx.fillStyle = ink; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = chosen ? '#eaaa52' : rim; ctx.stroke();
     }
@@ -162,8 +231,9 @@ function draw() {
   const frame = data.frames[index], p = players.find(q => q.identity === selected);
   $('stamp').textContent = 'Frame '+frame+' / 697, '+(frame/data.fps).toFixed(3)+' s';
   $('scrub').value = frame; $('scrub').setAttribute('aria-valuetext', 'Frame '+frame);
-  $('back').href = '/motion?frame_id='+frame;
-  $('single').href = 'skeleton.html?frame_id='+frame;
+  $('motion-link').href = '/motion?frame_id='+frame;
+  $('examples').hidden = !(view === 'focus' && p?.reviewed);
+  for (const b of $('examples').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.textContent === frame));
   for (const id of ['reset', 'side', 'top', 'match']) $(id).setAttribute('aria-pressed', String(id === preset));
   for (const id of ['all', 'black', 'white']) $(id).setAttribute('aria-pressed', String(id === show));
   $('prev').disabled = index === 0; $('next').disabled = index === LAST;
@@ -173,14 +243,15 @@ function draw() {
     b.classList.toggle('faded', q.frames[index].status === 'no_detection');
     b.hidden = !visible(q);
   }
-  $('status').textContent = p ? label(p)+', size factor '+data.size_factor[p.identity].toFixed(2)+'. '+statusText[p.frames[index].status] : '';
+  $('status').textContent = !p ? '' : p.reviewed ? label(p)+'. '+statusText.reviewed
+    : label(p)+', size factor '+data.size_factor[p.identity].toFixed(2)+'. '+statusText[p.frames[index].status];
 }
 
 function pause() {
   cancelAnimationFrame(raf); playing = false; $('play').textContent = 'Play'; elapsed = 0;
   const frame = data.frames[index];
   updateNavigation(frame);
-  const query = '?frame_id='+frame+'&player='+selected;
+  const query = '?frame_id='+frame+'&player='+selected+'&view='+view;
   if (location.search !== query) history.replaceState(null, '', query);
 }
 function seek(i) { index = Math.max(0, Math.min(LAST, i)); pause(); draw(); }
@@ -199,10 +270,32 @@ function rotate(dx, dy) {
   preset = null; yaw += dx; pitch = T.MathUtils.clamp(pitch+dy, .06, 1.5); draw();
 }
 function choose(id) { selected = id; pause(); draw(); }
+function setView(next) {
+  view = next;
+  const focus = view === 'focus', source = $('source');
+  $('study').classList.toggle('focus', focus);
+  $('view-team').setAttribute('aria-pressed', String(!focus));
+  $('view-focus').setAttribute('aria-pressed', String(focus));
+  $('film-title').textContent = focus ? 'Player crop' : 'Camera frame';
+  source.width = focus ? CROP : W; source.height = focus ? CROP : H;
+  source.setAttribute('aria-label', focus ? 'Crop around the selected player with the projected skeleton.'
+    : 'Camera frame with projected skeletons. Select a player to follow them.');
+  if (focus) {
+    $('follow').checked = true;
+    // The recording camera cannot follow anyone: Focus starts from the default orbit.
+    if (preset === 'match') { preset = 'reset'; yaw = -1.25; pitch = .62; zoom = 1; }
+  }
+  pause(); draw();
+}
 
 async function start() {
-  const res = await fetch('team-skeletons.json', {cache: 'no-store'});
-  data = await res.json();
+  const [res, single] = await Promise.all(['/assets/team-skeletons.json', '/assets/skeleton.json'].map(u => fetch(u, {cache: 'no-store'})));
+  if (!res.ok || !single.ok) throw Error('Missing replay data');
+  data = await res.json(); reviewed = await single.json();
+  loadReviewed(data, reviewed);
+  atlas.src = '/api/motion/atlas.png?v='+reviewed.atlas;
+  await atlas.decode();
+  if (atlas.naturalWidth !== 3696 || atlas.naturalHeight !== 1680) throw Error('Incorrect crop atlas');
   if (data.frames.length !== 55 || data.players.some(p => p.frames.length !== 55 || !palettes[p.team])) throw Error('Incorrect sequence');
   let loaded = 0;
   await Promise.all(data.frames.map(async (f, i) => {
@@ -217,6 +310,13 @@ async function start() {
   const params = new URLSearchParams(location.search);
   index = Math.max(0, data.frames.indexOf(Number(params.get('frame_id'))));
   if (players.some(p => p.identity === params.get('player'))) selected = params.get('player');
+  for (const f of REVIEW_FRAMES) {
+    const b = document.createElement('button');
+    b.textContent = f; b.className = 'button'; b.onclick = () => seek(data.frames.indexOf(f));
+    $('examples').append(b);
+  }
+  $('view-team').onclick = () => setView('team');
+  $('view-focus').onclick = () => setView('focus');
   const black = players.filter(p => p.team === 'black').length;
   $('identity').textContent = players.length+' players: '+black+' black, '+(players.length-black)+' white';
   for (const p of [...players].sort((a, b) => a.team.localeCompare(b.team) || a.track-b.track)) {
@@ -282,11 +382,12 @@ async function start() {
     }
   });
   $('source').onclick = e => {
+    if (view === 'focus') return;
     const r = e.target.getBoundingClientRect(), s = Math.min(r.width/W, r.height/H);
     const x = (e.clientX-r.left-(r.width-W*s)/2)/s, y = (e.clientY-r.top-(r.height-H*s)/2)/s;
     let best = null;
     for (const p of players.filter(visible)) {
-      const d = Math.min(...p.frames[index].uv.slice(0, 16).map(([u, v]) => Math.hypot(u-x, v-y)));
+      const d = Math.min(...framePoints(p, index).slice(0, 16).map(([u, v]) => Math.hypot(u-x, v-y)));
       if (d < 28 && (!best || d < best[0])) best = [d, p.identity];
     }
     if (best) choose(best[1]);
@@ -309,9 +410,11 @@ async function start() {
     if (!w || !h) return;
     camera.aspect = w/h; renderer.setSize(w, h, false); draw();
   }
-  new ResizeObserver(resize).observe(canvas); resize();
+  new ResizeObserver(resize).observe(canvas);
+  setView(params.get('view') === 'focus' ? 'focus' : 'team');
+  resize();
   // Read-only test hook: Camera view projection of one player in 960x540 pixel-centre coordinates.
-  window.__team = {
+  window.__replay = {
     project(id, i) {
       const keep = [index, preset]; index = i; preset = 'match'; draw();
       const p = players.find(q => q.identity === id);
@@ -320,7 +423,8 @@ async function start() {
         v.project(camera); return [(v.x+1)/2*W-.5, (1-v.y)/2*H-.5]; });
       [index, preset] = keep; draw(); return out;
     },
-    state: () => ({index, selected, preset, show, frame: data.frames[index]})
+    overlay: (id, i) => framePoints(players.find(q => q.identity === id), i),
+    state: () => ({index, selected, preset, show, view, frame: data.frames[index], crop})
   };
 }
-start().catch(e => { console.error(e); $('loading').hidden = false; $('loading').textContent = 'Cannot display this replay. Check WebGL and the local frame files.'; });
+start().catch(e => { console.error(e); $('loading').hidden = false; $('loading').textContent = 'Cannot display this replay. Check WebGL and the local frame and motion files.'; });

@@ -7,9 +7,9 @@
 <header class="topbar"><a class="brand" href="/">CourtVision3D</a>
 <button class="menu-button" aria-expanded="false" aria-controls="tools" type="button">Menu</button>
 <nav id="tools" aria-label="Workspace"></nav></header>
-<main><div class="heading"><div><a href="/assets/skeleton.html">Player 16 in 3D</a><h1>Player 16 in motion</h1></div>
-<a id="replay3d" href="/assets/skeleton.html" class="button primary">Play 3D motion</a>
-<a id="team3d" href="/assets/team.html?player=T34" class="button">Team replay</a>
+<main><div class="heading"><div><a href="/replay?player=T34&amp;view=focus">Player 16 in 3D</a><h1>Player 16 in motion</h1></div>
+<a id="replay3d" href="/replay?player=T34&amp;view=focus" class="button primary">Play 3D motion</a>
+<a id="team3d" href="/replay?player=T34&amp;view=team" class="button">Team replay</a>
 <a href="/data/motion/preview.mp4" download="tdk-16-643-697.mp4">Download raw MP4</a></div>
 <p id="loading" role="status">Loading 55 frames…</p>
 <div id="viewer" hidden>
@@ -45,7 +45,7 @@
 </div></main><footer class="site-footer">
   <p>CourtVision3D is an independent research demonstration. Court positions, 3D poses and heights are model estimates, not measurements.</p>
   <p>Source footage: <a href="https://www.youtube.com/watch?v=721_GUZ_49o" rel="noopener noreferrer">BME-MAFC vs. Eszterházy SC, CAMUGO Channel 3 (YouTube)</a>. The footage belongs to its rights holders; attribution does not grant a reuse licence or imply endorsement. Images may show identifiable players.</p>
-  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/Omnibus-Type/Archivo" rel="noopener noreferrer">Archivo</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
+  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/Omnibus-Type/Archivo" rel="noopener noreferrer">Archivo</a> and <a href="https://github.com/ateliertriay/bricolage" rel="noopener noreferrer">Bricolage Grotesque</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
   <p>No analytics, cookies or accounts; only the light or dark preference is stored in this browser. GitHub Pages logs visitor IP addresses for security (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noopener noreferrer">details</a>). © 2026 CourtVision3D. Code and data on this site are not licensed for reuse.</p>
 </footer>
 </body></html>

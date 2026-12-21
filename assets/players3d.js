@@ -1,5 +1,5 @@
 import { updateNavigation } from './navigation.js';
-// Read-only 3D players viewer (S4.2.11). Small canvas renderer, no external library.
+// Read-only 3D players viewer. Small canvas renderer, no external library.
 const $ = id => document.getElementById(id);
 const scene = $('p3-scene'), sctx = scene.getContext('2d');
 const imgCanvas = $('p3-image'), ictx = imgCanvas.getContext('2d');

@@ -96,9 +96,10 @@ const loadRegistration = () => load($('stage-calibrate'), 'Loading tracking…',
   const test = reg.evaluation.test, still = reg.evaluation.static;
   setNum($('ov-median'), test.median, fmt.px);
   $('ov-p90').textContent = fmt.px(test.p90);
+  $('ov-bar-tracked-value').textContent = fmt.px(test.median);
   $('ov-static').textContent = still ? fmt.px(still.median) : '–';
   const ids = reg.frames.map(f => f.frame_id);
-  $('ov-reg-frames').textContent = `${ids.length}, ${Math.min(...ids)}–${Math.max(...ids)}`;
+  $('ov-reg-frames').textContent = `${ids.length} (${Math.min(...ids)}–${Math.max(...ids)})`;
   const scale = still ? Math.max(still.median, test.median) : test.median;
   $('ov-bar-tracked').style.transform = `scaleX(${Math.max(test.median / scale, .012)})`;
   $('ov-bar-static').style.transform = `scaleX(${still ? still.median / scale : 0})`;

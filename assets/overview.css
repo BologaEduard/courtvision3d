@@ -2,13 +2,14 @@
 body.home { overflow-x: hidden; }
 main.overview { position: relative; max-width: none; padding: 0; }
 /* A broad band of light across the background turns with the pointer (transform only, so it stays on the compositor). */
-body.home::after {
-  content: ""; position: fixed; inset: -50%; z-index: -1; pointer-events: none;
+/* The light band sweeps across the stage behind the transparent canvas. */
+.ov-stagebox::before {
+  content: ""; position: absolute; inset: -50%; z-index: 0; pointer-events: none;
   background: linear-gradient(112deg, transparent 40%, var(--bg-gold) 50%, transparent 60%);
   transform: rotate(calc(var(--px, 0) * 9deg)) translate3d(calc(var(--px, 0) * 5%), calc(var(--py, 0) * 4%), 0);
   transition: transform 900ms var(--ease-out);
 }
-@media (prefers-reduced-motion: reduce) { body.home::after { transform: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ov-stagebox::before { transform: none; transition: none; } }
 
 /* ---------- The dial: canvas and stage labels ---------- */
 .ov-stagebox { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
@@ -28,17 +29,17 @@ body.home::after {
 .ov-hint { position: absolute; right: max(32px, (100% - 1740px)/2); bottom: 32px; font-size: 14px; color: var(--muted); }
 /* Without WebGL the stages are a plain row of tabs. */
 .ov-stagebox.static { position: relative; inset: auto; padding: 16px max(32px, (100% - 1740px)/2) 0; }
-.ov-stagebox.static #ov-ball, .ov-stagebox.static .ov-hint { display: none; }
+.ov-stagebox.static #ov-ball, .ov-stagebox.static .ov-hint, .ov-stagebox.static::before { display: none; }
 .ov-stagebox.static .ov-dial { position: static; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 8px; }
 .ov-stagebox.static .ov-dial [role="tab"] { position: static; translate: none !important; scale: none !important; opacity: 1 !important; border: 1px solid var(--line); }
 
-/* ---------- Left column: intro on top, the selected stage at the bottom ---------- */
+/* ---------- Left column: intro, then the selected stage right below it (the intro stays put when the stage changes) ---------- */
 .ov-column {
   position: relative; z-index: 2; pointer-events: none;
   width: min(430px, 34vw); min-height: calc(100dvh - 64px);
   margin-left: max(32px, (100% - 1740px)/2);
-  display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
-  padding: 56px 0 40px;
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 40px;
+  padding: clamp(40px, 6vh, 72px) 0 40px;
 }
 .ov-column > * { pointer-events: auto; }
 .ov-intro h1 { font-size: clamp(32px, 2.6vw, 40px); line-height: 1.08; font-weight: 590; font-stretch: 104%; letter-spacing: -.03em; max-width: 16ch; }
@@ -46,7 +47,7 @@ body.home::after {
 
 /* ---------- Numbers: light, large, tabular ---------- */
 .ov-num { display: inline-block; font-weight: 320; font-variant-numeric: tabular-nums; letter-spacing: -.035em; line-height: 1; }
-.overview dl, .overview dd { margin: 0; }
+:where(.overview) dl, :where(.overview) dd { margin: 0; } /* zero specificity: the class rules below set their own margins */
 .ov-sources-wrap { display: grid; gap: 6px; margin-top: 28px; }
 .ov-sources { display: flex; gap: 36px; }
 .ov-sources > div, .ov-team > div { display: grid; gap: 4px; }
@@ -80,12 +81,14 @@ body.home::after {
 .ov-keyframes li[data-ready="true"] .kf-count { color: var(--ok); }
 
 /* Calibrate: tracked error against the untracked baseline, same scale. */
-.ov-bars { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; margin-top: 16px; font-size: 13px; color: var(--muted); }
+.ov-bars { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 14px; margin-top: 18px; font-size: 13px; color: var(--muted); }
+.ov-bar-value { text-align: right; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
 .ov-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .ov-bar i { display: block; height: 100%; width: 100%; border-radius: 3px; transform-origin: left center; transform: scaleX(0); }
 #ov-bar-tracked { background: var(--accent); }
 #ov-bar-static { background: var(--faint); }
-.ov-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ov-facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px 24px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ov-facts > div { display: grid; gap: 2px; }
 .ov-facts dd { font-size: 17px; }
 
 /* Reconstruct: estimated height of every player found, per keyframe. */
@@ -98,7 +101,7 @@ body.home::after {
 #stage-reconstruct .ov-caption { margin-top: 12px; }
 
 /* Replay: team counts and a small live top view. */
-.ov-team { display: flex; gap: 28px; margin-top: 12px; }
+.ov-team { display: flex; gap: 28px; margin-top: 16px; }
 .ov-team .ov-num { font-size: 40px; }
 .ov-team dt { display: inline-flex; align-items: center; gap: 6px; }
 .ov-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid; }
@@ -136,6 +139,7 @@ body.home::after {
   .ov-column { display: contents; }
   .ov-intro { order: 1; padding-top: 28px; }
   .ov-intro h1 { font-size: 30px; max-width: 18ch; }
+  .ov-stagebox::before { display: none; } /* in the page flow the box clips it into a hard edge */
   .ov-stagebox { order: 2; position: relative; inset: auto; height: clamp(330px, 52vh, 480px); margin: 8px -20px 0; }
   .ov-panels { order: 3; }
   .ov-hint { right: 20px; bottom: 8px; font-size: 13px; }

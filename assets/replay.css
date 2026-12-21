@@ -1,0 +1,4 @@
+/* Replay page additions on top of skeleton.css and team.css: the Focus view and the review-frame row. */
+#examples{gap:6px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#examples>span{margin-right:6px}
+#study.focus #source{cursor:default}
