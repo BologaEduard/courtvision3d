@@ -1,0 +1,326 @@
+import * as T from './vendor/three/three.module.js';
+import {court, themeScene, cssColor} from './court-scene.js';
+import {updateNavigation} from './navigation.js';
+
+// Court data is left-handed (x right, y towards the camera, z up). The Three.js scene,
+// like court-scene.js and player.js, is right-handed: world = (x, 15 - y, z).
+const W = 960, H = 540, LAST = 54;
+const $ = id => document.getElementById(id);
+const canvas = $('orbit'), ctx = $('source').getContext('2d');
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(35, 1, .05, 140);
+camera.up.set(0, 0, 1);
+const palettes = {black: ['#161b21', '#f8fbff'], white: ['#ffffff', '#142330']};
+const edges = [[0,2],[1,3],[2,4],[3,5],[6,8],[7,9],[8,10],[9,11],
+  [10,12],[11,13],[12,14],[13,15],[10,14],[11,15],[0,1],[6,7],[17,18],[18,16]];
+const statusText = {
+  observed: 'Detected in this frame.',
+  overlap: 'Detected, but another player overlaps, so the image counts half.',
+  box_anomaly: 'Detected with a cut or merged box, so the image counts a quarter.',
+  no_detection: 'Not detected in this frame. The position is bridged from the neighbouring frames.'
+};
+const up = new T.Vector3(0, 1, 0), frames = [];
+let data, renderer, index = 0, playing = false, last, elapsed = 0, raf;
+let yaw = -1.25, pitch = .62, zoom = 1, preset = 'reset', drag, selected = 'T34', show = 'all';
+const players = [];
+let well = null;
+addEventListener('cv3d-theme', () => { well = null; });
+
+const world = p => new T.Vector3(p[0], 15-p[1], p[2]);
+
+function label(p) {
+  return (p.team === 'black' ? 'Black' : 'White')+' · '+(p.jersey ? '#'+p.jersey : 'track '+p.track);
+}
+
+function build() {
+  const sphere = new T.SphereGeometry(1, 20, 14), rod = new T.CylinderGeometry(1, 1, 1, 16);
+  for (const p of data.players) {
+    const [ink, rim] = palettes[p.team];
+    const body = new T.MeshStandardMaterial({roughness: .5, color: ink, transparent: true});
+    const outline = new T.MeshBasicMaterial({side: T.BackSide, color: rim, transparent: true});
+    const group = new T.Group();
+    const part = (geometry, scale) => {
+      const mesh = new T.Mesh(geometry, body), border = new T.Mesh(geometry, outline);
+      border.scale.set(...scale); mesh.add(border); group.add(mesh); return mesh;
+    };
+    const joints = [], bones = [];
+    for (let i = 0; i < 19; i++) {
+      const f = i === 16 ? 1.035 : 1.1, obj = part(sphere, [f, f, f]);
+      obj.scale.setScalar(i === 16 ? .102 : i >= 12 && i < 16 ? .023 : .042);
+      if (i === 16) obj.scale.z = .126;
+      joints.push(obj);
+    }
+    for (let i = 0; i < edges.length; i++) bones.push(part(rod, [1.16, 1, 1.16]));
+    const ring = new T.Mesh(new T.RingGeometry(.34, .42, 48),
+      new T.MeshBasicMaterial({color: 0xeaaa52, transparent: true, opacity: .95, depthWrite: false}));
+    ring.visible = false; scene.add(ring);
+    scene.add(group);
+    players.push({...p, group, joints, bones, body, outline, ring});
+  }
+}
+
+function setup() {
+  renderer = new T.WebGLRenderer({canvas, antialias: true});
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  const hemi = new T.HemisphereLight(0xfffaf2, 0xd4e0fa, 1.4); scene.add(hemi);
+  themeScene(scene, hemi, draw);
+  const sun = new T.DirectionalLight(0xfff4e3, 2);
+  sun.position.set(6, 5, 9); scene.add(sun);
+  court(scene, renderer);
+  build();
+}
+
+function visible(p) { return show === 'all' || p.team === show; }
+
+function pose(p) {
+  const row = p.frames[index], faded = row.status === 'no_detection';
+  p.group.visible = visible(p);
+  p.body.opacity = p.outline.opacity = faded ? .38 : 1;
+  const pts = row.xyz.map(world);
+  pts.forEach((v, i) => {
+    p.joints[i].position.copy(v);
+    if (i >= 12 && i < 16) p.joints[i].position.z = Math.max(.023, v.z);
+  });
+  edges.forEach(([a, b], i) => {
+    const s = p.joints[a].position, q = p.joints[b].position, v = q.clone().sub(s);
+    const r = i >= 8 && i < 14 ? .014 : i === 16 ? .037 : .023;
+    p.bones[i].position.lerpVectors(s, q, .5); p.bones[i].scale.set(r, v.length(), r);
+    p.bones[i].quaternion.setFromUnitVectors(up, v.normalize());
+  });
+  p.ring.visible = p.identity === selected && visible(p);
+  p.ring.position.set(pts[17].x, pts[17].y, .006);
+  return pts;
+}
+
+function matchCamera() {
+  const c = data.cameras[index], R = c.R_cam_to_court;
+  camera.position.copy(world(c.centre_m));
+  // Image right, image up, backward. The source camera uses right/down/forward.
+  const axis = i => new T.Vector3(R[0][i], -R[1][i], R[2][i]);
+  camera.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(axis(0), axis(1).negate(), axis(2).negate()));
+  const n = camera.near, f = c.focal_px, [cx, cy] = data.principal_px;
+  camera.projectionMatrix.makePerspective((-.5-cx)*n/f, (W-.5-cx)*n/f, (cy+.5)*n/f, (cy-H+.5)*n/f, n, camera.far);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
+function render() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, w, h);
+  if (preset !== 'match') { renderer.render(scene, camera); return; }
+  // Letterbox the recording camera's 16:9 view.
+  const s = Math.min(w/W, h/H), vw = W*s, vh = H*s, vx = (w-vw)/2, vy = (h-vh)/2;
+  // The letterbox matches the stage well around the camera frame and follows the theme.
+  well ??= cssColor('--stage-well', $('study')) || '#1a1612';
+  renderer.setClearColor(well); renderer.clear();
+  renderer.setViewport(vx, vy, vw, vh); renderer.setScissor(vx, vy, vw, vh); renderer.setScissorTest(true);
+  renderer.render(scene, camera);
+  renderer.setScissorTest(false);
+}
+
+function overlay() {
+  ctx.drawImage(frames[index], 0, 0, W, H);
+  if (!$('overlay').checked) return;
+  ctx.lineCap = 'round';
+  const order = players.filter(visible).sort((a, b) => (a.identity === selected) - (b.identity === selected));
+  for (const p of order) {
+    const row = p.frames[index], [ink, rim] = palettes[p.team], chosen = p.identity === selected;
+    ctx.globalAlpha = row.status === 'no_detection' ? .5 : 1;
+    ctx.setLineDash(row.status === 'no_detection' ? [5, 5] : []);
+    for (const [a, b] of edges) {
+      if (a >= 12 || b >= 12) continue;
+      ctx.beginPath(); ctx.moveTo(...row.uv[a]); ctx.lineTo(...row.uv[b]);
+      ctx.lineWidth = chosen ? 6 : 4.5; ctx.strokeStyle = chosen ? '#eaaa52' : rim; ctx.stroke();
+      ctx.lineWidth = chosen ? 3 : 2.2; ctx.strokeStyle = ink; ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    for (const [x, y] of row.uv.slice(0, 12)) {
+      ctx.beginPath(); ctx.arc(x, y, chosen ? 3.4 : 2.6, 0, Math.PI*2);
+      ctx.fillStyle = ink; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = chosen ? '#eaaa52' : rim; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function draw() {
+  let aim = new T.Vector3(14, 7.5, 0), sel = null;
+  for (const p of players) {
+    const pts = pose(p);
+    if (p.identity === selected) sel = pts[17];
+  }
+  if (preset === 'match') matchCamera();
+  else {
+    const follow = $('follow').checked && sel && visible(players.find(p => p.identity === selected));
+    if (follow) aim = sel.clone();
+    aim.z = follow ? .84 : 0;
+    const d = (follow ? 5.2 : 26)*zoom/Math.min(1, camera.aspect);
+    camera.position.set(Math.cos(yaw)*Math.cos(pitch), Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch)).multiplyScalar(d).add(aim);
+    camera.lookAt(aim);
+    camera.updateProjectionMatrix();
+  }
+  render();
+  overlay();
+  const frame = data.frames[index], p = players.find(q => q.identity === selected);
+  $('stamp').textContent = 'Frame '+frame+' / 697  ·  '+(frame/data.fps).toFixed(3)+' s';
+  $('scrub').value = frame; $('scrub').setAttribute('aria-valuetext', 'Frame '+frame);
+  $('back').href = '/motion?frame_id='+frame;
+  $('single').href = 'skeleton.html?frame_id='+frame;
+  for (const id of ['reset', 'side', 'top', 'match']) $(id).setAttribute('aria-pressed', String(id === preset));
+  for (const id of ['all', 'black', 'white']) $(id).setAttribute('aria-pressed', String(id === show));
+  $('prev').disabled = index === 0; $('next').disabled = index === LAST;
+  for (const b of $('roster').querySelectorAll('button')) {
+    const q = players.find(r => r.identity === b.dataset.id);
+    b.setAttribute('aria-pressed', String(q.identity === selected));
+    b.classList.toggle('faded', q.frames[index].status === 'no_detection');
+    b.hidden = !visible(q);
+  }
+  $('status').textContent = p ? label(p)+' · size factor '+data.size_factor[p.identity].toFixed(2)+'. '+statusText[p.frames[index].status] : '';
+}
+
+function pause() {
+  cancelAnimationFrame(raf); playing = false; $('play').textContent = 'Play'; elapsed = 0;
+  const frame = data.frames[index];
+  updateNavigation(frame);
+  const query = '?frame_id='+frame+'&player='+selected;
+  if (location.search !== query) history.replaceState(null, '', query);
+}
+function seek(i) { index = Math.max(0, Math.min(LAST, i)); pause(); draw(); }
+function tick(now) {
+  if (!playing) return;
+  elapsed += (now-last)*data.fps*Number($('speed').value)/1000; last = now;
+  if (elapsed >= 1) {
+    const target = index+Math.floor(elapsed);
+    if (target > LAST && !$('loop').checked) { seek(LAST); return; }
+    index = target%(LAST+1); elapsed %= 1; draw();
+  }
+  raf = requestAnimationFrame(tick);
+}
+function rotate(dx, dy) {
+  if (preset === 'match') preset = null;
+  preset = null; yaw += dx; pitch = T.MathUtils.clamp(pitch+dy, .06, 1.5); draw();
+}
+function choose(id) { selected = id; pause(); draw(); }
+
+async function start() {
+  const res = await fetch('team-skeletons.json', {cache: 'no-store'});
+  data = await res.json();
+  if (data.frames.length !== 55 || data.players.some(p => p.frames.length !== 55 || !palettes[p.team])) throw Error('Incorrect sequence');
+  let loaded = 0;
+  await Promise.all(data.frames.map(async (f, i) => {
+    const img = new Image();
+    img.src = '/api/registration/frame?frame_id='+f;
+    await img.decode();
+    if (img.naturalWidth !== W || img.naturalHeight !== H) throw Error('Incorrect frame size');
+    frames[i] = img;
+    $('loading').textContent = 'Loading 55 frames… '+(++loaded)+' / 55';
+  }));
+  setup();
+  const params = new URLSearchParams(location.search);
+  index = Math.max(0, data.frames.indexOf(Number(params.get('frame_id'))));
+  if (players.some(p => p.identity === params.get('player'))) selected = params.get('player');
+  const black = players.filter(p => p.team === 'black').length;
+  $('identity').textContent = players.length+' players · '+black+' black, '+(players.length-black)+' white';
+  for (const p of [...players].sort((a, b) => a.team.localeCompare(b.team) || a.track-b.track)) {
+    const b = document.createElement('button');
+    b.textContent = p.jersey ? '#'+p.jersey : 'Track '+p.track;
+    b.className = 'button '+p.team; b.dataset.id = p.identity;
+    b.title = label(p); b.onclick = () => choose(p.identity);
+    $('roster').append(b);
+  }
+  updateNavigation(data.frames[index]);
+  $('scrub').oninput = e => seek(+e.target.value-data.frames[0]);
+  $('prev').onclick = () => seek(index-1); $('next').onclick = () => seek(index+1);
+  $('play').onclick = () => {
+    if (playing) { pause(); return; }
+    if (index === LAST && !$('loop').checked) { index = 0; draw(); }
+    playing = true; $('play').textContent = 'Pause'; last = performance.now(); raf = requestAnimationFrame(tick);
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  $('overlay').onchange = $('follow').onchange = draw;
+  for (const [id, angles] of Object.entries({reset: [-1.25, .62], side: [-Math.PI/2, .2], top: [-Math.PI/2, Math.PI/2-.001]})) {
+    $(id).onclick = () => { preset = id; [yaw, pitch] = angles; zoom = 1; draw(); };
+  }
+  $('match').onclick = () => { preset = 'match'; draw(); };
+  for (const id of ['all', 'black', 'white']) $(id).onclick = () => {
+    show = id;
+    if (id !== 'all' && players.find(p => p.identity === selected).team !== id) selected = players.find(p => p.team === id).identity;
+    draw();
+  };
+  function layout(solo) {
+    $('study').classList.toggle('solo', solo);
+    $('film').hidden = $('overlayLabel').hidden = solo;
+    $('compare').setAttribute('aria-pressed', String(!solo));
+    $('solo').setAttribute('aria-pressed', String(solo));
+    requestAnimationFrame(resize);
+  }
+  $('compare').onclick = () => layout(false);
+  $('solo').onclick = () => layout(true);
+  function expanded() {
+    $('expand').textContent = document.fullscreenElement || $('study').classList.contains('expanded') ? 'Exit full screen' : 'Full screen';
+    requestAnimationFrame(resize);
+  }
+  document.addEventListener('fullscreenchange', expanded);
+  $('expand').onclick = async () => {
+    const study = $('study');
+    if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+    if (!study.classList.contains('expanded') && document.fullscreenEnabled) {
+      try { await study.requestFullscreen(); return; } catch { /* Embedded webview fallback */ }
+    }
+    study.classList.toggle('expanded'); expanded();
+  };
+  function scale(factor) {
+    if (preset === 'match') preset = null;
+    zoom = T.MathUtils.clamp(zoom*factor, .3, 1.9); draw();
+  }
+  $('closer').onclick = () => scale(.85);
+  $('farther').onclick = () => scale(1/.85);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('study').classList.contains('expanded')) { $('expand').click(); return; }
+    if (e.ctrlKey || e.altKey || e.metaKey || e.target.matches('select,textarea,input[type=checkbox]')) return;
+    if (e.code === 'Space' && !e.target.matches('button,a')) { e.preventDefault(); if (!e.repeat) $('play').click(); }
+    if (e.target !== canvas && e.target !== $('scrub') && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault(); seek(index+(e.key === 'ArrowRight' ? 1 : -1));
+    }
+  });
+  $('source').onclick = e => {
+    const r = e.target.getBoundingClientRect(), s = Math.min(r.width/W, r.height/H);
+    const x = (e.clientX-r.left-(r.width-W*s)/2)/s, y = (e.clientY-r.top-(r.height-H*s)/2)/s;
+    let best = null;
+    for (const p of players.filter(visible)) {
+      const d = Math.min(...p.frames[index].uv.slice(0, 16).map(([u, v]) => Math.hypot(u-x, v-y)));
+      if (d < 28 && (!best || d < best[0])) best = [d, p.identity];
+    }
+    if (best) choose(best[1]);
+  };
+  canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); drag = e; };
+  canvas.onlostpointercapture = () => { drag = null; };
+  canvas.onpointermove = e => {
+    if (!drag) return;
+    rotate((drag.clientX-e.clientX)*.01, (e.clientY-drag.clientY)*.008); drag = e;
+  };
+  canvas.onwheel = e => { e.preventDefault(); scale(Math.exp(e.deltaY*.001)); };
+  canvas.onkeydown = e => {
+    if (['+', '=', '-'].includes(e.key)) { e.preventDefault(); scale(e.key === '-' ? 1/.85 : .85); return; }
+    const v = {ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .09], ArrowDown: [0, -.09]}[e.key];
+    if (v) { e.preventDefault(); rotate(...v); }
+  };
+  $('study').hidden = false; $('loading').hidden = true;
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w/h; renderer.setSize(w, h, false); draw();
+  }
+  new ResizeObserver(resize).observe(canvas); resize();
+  // Read-only test hook: Camera view projection of one player in 960x540 pixel-centre coordinates.
+  window.__team = {
+    project(id, i) {
+      const keep = [index, preset]; index = i; preset = 'match'; draw();
+      const p = players.find(q => q.identity === id);
+      const out = p.joints.map(j => { const v = j.position.clone();
+        if (j === p.joints[12] || j === p.joints[13] || j === p.joints[14] || j === p.joints[15]) v.z = p.frames[i].xyz[p.joints.indexOf(j)][2];
+        v.project(camera); return [(v.x+1)/2*W-.5, (1-v.y)/2*H-.5]; });
+      [index, preset] = keep; draw(); return out;
+    },
+    state: () => ({index, selected, preset, show, frame: data.frames[index]})
+  };
+}
+start().catch(e => { console.error(e); $('loading').hidden = false; $('loading').textContent = 'Cannot display this replay. Check WebGL and the local frame files.'; });

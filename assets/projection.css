@@ -1,0 +1,98 @@
+/* Calibrate/Reconstruct results pages share this sheet (/projection, /registration, /players3d).
+   Layout idea: the image stage sits on the page itself, the readings live in one frosted panel beside it. */
+.back-link { margin-left: auto; font-size: 14px; }
+.trial-context { color: var(--muted); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.trial-scope { max-width: 72ch; margin: 6px 0 22px; font-size: 15px; line-height: 22px; }
+
+.projection-layout { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 28px; align-items: start; }
+.projection-image, .projection-results { min-width: 0; }
+.projection-image .panel-heading { padding-bottom: 10px; }
+.projection-image .panel-heading span { font-variant-numeric: tabular-nums; }
+.projection-image .image-toolbar { border-bottom: 0; padding-bottom: 12px; }
+.projection-image .canvas-wrap { height: clamp(290px, calc(100vh - 370px), 780px); }
+.projection-results {
+  padding: 20px 22px 18px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow-1);
+}
+.projection-results > h2 { font-size: 17px; line-height: 24px; }
+#trial-canvas { cursor: grab; }
+/* Shared disclosure: a whole-pixel line box keeps every canvas below it on integer coordinates. */
+main .method, main .method summary { line-height: 22px; }
+
+/* Overlay switches: a small track whose knob slides; the label never shifts. */
+#trial-overlay, .reg-toggles .button[role="switch"], body #p3-workspace .reg-toggles .button[role="switch"] { position: relative; padding-left: 44px; }
+#trial-overlay::before, .reg-toggles .button[role="switch"]::before,
+body #p3-workspace .reg-toggles .button[role="switch"]::before {
+  content: ""; position: absolute; left: 12px; top: 50%; width: 24px; height: 14px; margin: -7px 0 0;
+  border-radius: 99px; background: var(--line-strong);
+  transition: background-color var(--t-ui) ease;
+}
+#trial-overlay::after, .reg-toggles .button[role="switch"]::after {
+  content: ""; position: absolute; left: 14px; top: 50%; width: 10px; height: 10px; margin-top: -5px;
+  border-radius: 50%; background: var(--surface-2); box-shadow: 0 1px 2px rgb(0 0 0 / .25);
+  transition: transform var(--t-ui) var(--ease-in-out);
+}
+#trial-overlay[aria-checked="true"], .reg-toggles .button[role="switch"][aria-checked="true"] {
+  color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+#trial-overlay[aria-checked="true"]::before, .reg-toggles .button[role="switch"][aria-checked="true"]::before,
+body #p3-workspace .reg-toggles .button[role="switch"][aria-checked="true"]::before { background: var(--accent); }
+#trial-overlay[aria-checked="true"]::after, .reg-toggles .button[role="switch"][aria-checked="true"]::after { transform: translateX(10px); }
+
+.projection-legend { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; line-height: 20px; color: var(--muted); }
+.projection-legend li { display: flex; align-items: center; gap: 8px; }
+.projection-legend span { display: inline-block; width: 12px; height: 12px; border: 2px solid; border-radius: 50%; }
+/* Data colours match the canvas overlay and stay identical in both themes. */
+.projection-legend .legend-fit { color: #255c95; }
+.projection-legend .legend-observed { color: #147d75; }
+.projection-legend .legend-predicted { color: #b3581d; border-radius: 0; }
+/* The white ring is the same halo the overlay draws on the photo, so swatches read on both themes. */
+.projection-legend span { box-shadow: 0 0 0 2px #fff; background: #fff; }
+
+.trial-instructions { margin-top: 8px; font-size: 15px; color: var(--muted); }
+#trial-run { width: 100%; margin-top: 16px; min-height: 42px; }
+#trial-status { min-height: 44px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.trial-roles { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.trial-roles strong { display: inline-block; min-width: 58px; font-weight: 600; color: var(--muted); }
+#trial-output { margin-top: 22px; animation: cv-rise var(--t-reveal) var(--ease-out) both; }
+#check-summary { font-size: 15px; margin: 8px 0 14px; }
+
+/* Result tables: quiet headers, readings as light tabular numerals. */
+.check-table-wrap { overflow-x: auto; }
+.check-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; font-variant-numeric: tabular-nums; }
+.check-table caption { text-align: left; color: var(--muted); font-size: 13px; line-height: 18px; padding-bottom: 10px; }
+.check-table th { font-weight: 600; color: var(--muted); font-size: 13px; line-height: 17px; }
+.check-table th, .check-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.check-table thead th { border-bottom-color: var(--line-strong); }
+.check-table th:first-child, .check-table td:first-child { padding-left: 0; }
+.check-table th:last-child, .check-table td:last-child { padding-right: 0; }
+.check-table tbody th { color: var(--ink); font-size: 14px; }
+.check-table td span { display: block; }
+#check-rows td:last-child {
+  font-size: 26px; line-height: 30px; font-weight: 300; letter-spacing: -.02em; text-align: right; color: var(--ink);
+}
+#trial-output .check-table thead th:last-child { text-align: right; }
+#check-rows tr { animation: cv-fade var(--t-reveal) var(--ease-out) both; }
+#check-rows tr + tr { animation-delay: 60ms; }
+
+.trial-limit { font-size: 14px; color: var(--muted); margin: 14px 0; }
+#trial-download, #reg-download, #p3-download { width: 100%; }
+#trial-details { font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
+
+@media (max-width: 1000px) {
+  .projection-layout { grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; }
+  .projection-results { padding: 18px; }
+}
+@media (max-width: 760px) {
+  .projection-layout { display: flex; flex-direction: column; gap: 22px; }
+  .projection-image, .projection-results { width: 100%; }
+  .projection-results { padding: 18px 16px; }
+  .projection-image .canvas-wrap { height: 58vw; height: round(down, 58vw, 1px); min-height: 250px; max-height: 430px; }
+  .back-link { max-width: 120px; text-align: right; }
+  .trial-scope { margin-bottom: 20px; }
+  #trial-run { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #trial-overlay::after, .reg-toggles .button[role="switch"]::after { transition-duration: 1ms; }
+  #trial-output, #check-rows tr { animation-name: cv-fade !important; animation-duration: 160ms !important; }
+}

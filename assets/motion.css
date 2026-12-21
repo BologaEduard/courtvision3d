@@ -1,0 +1,71 @@
+/* /motion: three synchronized pictures on a graphite stage, then the instrument row and readouts. */
+main {max-width:1180px}
+.heading {justify-content:flex-start}
+.heading>div:first-child {flex-basis:100%}
+.heading>.button {min-height:38px}
+.heading>a:last-child {margin-left:auto;font-size:15px}
+
+/* Stage: dark in both themes, like a screening room; the seams are the stage itself. */
+.pictures {
+  --stage-ink:#f3ebdf; --stage-muted:#c9bba7;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;
+  background:var(--stage);border-radius:var(--r-l);overflow:hidden;box-shadow:var(--shadow-2);
+}
+.pictures.with-path {grid-template-columns:repeat(3,minmax(0,1fr))}
+.pictures section {min-width:0;background:var(--stage)}
+.pictures h2 {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 14px;
+  background:color-mix(in srgb,var(--stage),#8a7660 16%);color:var(--stage-ink);font-size:15px;font-weight:600;
+}
+/* Legend colours are the pose data colours (left / right). */
+small span {margin-left:14px;font-weight:600;color:#ffe241} small span+span {color:#47e7fe}
+.pictures canvas {display:block;width:100%;height:auto;cursor:default}
+
+/* Scrub: the native range keeps its exact frame mapping; the honey fill shows progress. */
+#scrub {display:block;width:100%;height:26px;margin:16px 0 4px;accent-color:var(--accent);cursor:pointer}
+#viewer>.controls {margin-top:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#viewer>.controls>div {gap:8px}
+#play {min-width:84px}
+#frame {font-size:22px;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+#viewer>.controls label {font-weight:500}
+
+#footPanel {margin:0 0 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.trackbar {display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;font-size:15.5px;color:var(--ink)}
+.trackbar + .trackbar {margin-top:10px}
+.trackbar a {margin-left:auto}
+.trackbar label,#reviewOption:not([hidden]) {display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.trackbar input[type=checkbox],#reviewed {width:17px;height:17px;margin:0}
+#positionSource {font-weight:650}
+#positionXY {font-variant-numeric:tabular-nums;color:var(--muted)}
+#footWarning {color:var(--warn)}
+#leftFoot,#rightFoot {padding:4px 10px;border-radius:99px;background:var(--surface-sunk);border:1px solid var(--line);font-size:14.5px}
+#footJumps {color:var(--muted)}
+#footJumps .button {padding:5px 10px;min-height:34px;font-variant-numeric:tabular-nums}
+#footPanel p {margin:10px 0 12px}
+#trackError {margin:12px 0;color:var(--warn)}
+
+#details {padding:11px 14px;margin:12px 0 18px;border-radius:var(--r-m);background:var(--surface-sunk);
+  border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--accent);color:var(--ink)}
+#jumps h2 {font-size:16px;margin:0 0 8px}
+#jumps>div {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0;font-size:15px;color:var(--ink)}
+#jumps .button {padding:6px 10px;min-height:34px;font-variant-numeric:tabular-nums}
+#loading {color:var(--muted)}
+
+@media(max-width:850px){
+  .pictures.with-path {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #courtPanel {grid-column:1/-1;width:min(100%,360px);justify-self:center}
+  .trackbar a {margin-left:0}
+  .heading>a:last-child {margin-left:0}
+}
+@media(max-width:760px){
+  #footJumps .button,#jumps .button,.heading>.button {min-height:44px}
+  .trackbar label,#reviewOption:not([hidden]) {min-height:44px}
+  #viewer>.controls label {min-height:44px;display:inline-flex;align-items:center;gap:8px}
+}
+@media(max-width:620px){
+  .pictures{grid-template-columns:1fr 1fr;gap:2px;border-radius:var(--r-m)}
+  .pictures h2{padding:6px 8px;font-size:13.5px;min-height:53px;flex-wrap:wrap;gap:2px 8px}
+  small span{margin-left:0;margin-right:8px}
+  .controls{gap:10px}
+  #frame{width:100%;font-size:19px}
+}

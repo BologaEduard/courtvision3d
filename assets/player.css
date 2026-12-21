@@ -1,0 +1,65 @@
+/* Static poses (/assets/player.html); the heading, controls and hint rules are shared with /motion. */
+main {max-width:1510px}
+.heading,.controls,.controls>div,.frames,dl div {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.heading {margin-bottom:20px;gap:10px 12px}
+.heading>div:first-child {margin-right:auto;font-size:15px}
+h1 {margin:6px 0 0;font-size:30px;line-height:36px}
+h2 {font-size:17px;margin:0 0 12px}
+
+/* Segmented sets: one sunk track, the chosen view is a raised chip (fill + shadow, not colour alone). */
+.frames,.layout .controls>div:has(> .button) {
+  justify-content:flex-start;
+  gap:2px;padding:3px;border-radius:var(--r-m);background:var(--surface-sunk);border:1px solid var(--line);
+}
+.frames .button,.layout .controls>div>.button {
+  border-color:transparent;background:transparent;min-height:34px;padding:7px 12px;
+  transition:background-color var(--t-ui) var(--ease-out),color var(--t-ui) var(--ease-out),
+    box-shadow var(--t-ui) var(--ease-out),transform var(--t-press) var(--ease-out);
+}
+.frames .button[aria-pressed=true],.layout .controls>div>.button[aria-pressed=true] {
+  background:var(--action);color:var(--action-ink);border-color:var(--action);box-shadow:var(--shadow-1);
+}
+@media (hover:hover) and (pointer:fine) {
+  .frames .button:hover:not([aria-pressed=true]),.layout .controls>div>.button:hover:not([aria-pressed=true]):not(:disabled) {
+    background:var(--surface-2);border-color:var(--line);
+  }
+}
+
+.layout {display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:28px;align-items:start}
+.stage {position:relative;height:clamp(470px,65vh,820px);background:var(--scene-bg);overflow:hidden;
+  border-radius:var(--r-l);border:1px solid var(--line)}
+#view {cursor:grab}
+#view:active {cursor:grabbing}
+#view:focus-visible {outline-offset:-4px}
+#notice {position:absolute;inset:40% 8% auto;padding:14px 18px;text-align:center;color:var(--ink);
+  background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:var(--shadow-1)}
+.controls {margin-top:14px;gap:10px 14px}
+.controls label {display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink)}
+.controls input {width:17px;height:17px;margin:0}
+.controls .button {min-width:40px}
+.hint {font-size:14.5px;color:var(--muted);margin:12px 0;max-width:80ch}
+
+aside {padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--shadow-1)}
+#photo {display:block;width:100%;height:auto;max-width:340px;border-radius:var(--r-m);background:var(--stage)}
+aside dl {margin:14px 0}
+dl div {padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+dt {font-size:14px;color:var(--muted)}
+/* The readings are the point of this panel: large, light, aligned figures. */
+dd {margin:0;font-size:21px;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+aside .hint {font-size:13.5px;margin-bottom:0}
+
+@media(max-width:820px){
+  main{padding:16px}
+  .layout{grid-template-columns:1fr;gap:18px}
+  .stage{height:clamp(360px,54svh,600px)}
+  .frames{margin-top:6px}
+  .controls{justify-content:flex-start}
+  .layout .controls>div{gap:2px}
+  .controls .button{padding:7px 10px}
+  aside{max-width:440px}
+}
+@media(max-width:760px){
+  .frames .button,.layout .controls>div>.button{min-height:44px}
+  .controls label{min-height:44px}
+  h1{font-size:25px;line-height:30px}
+}

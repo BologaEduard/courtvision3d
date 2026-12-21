@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><script src="/assets/theme-init.js"></script><script src="/assets/static-api.js"></script><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Players in 3D · CourtVision3D</title>
+  <link rel="preload" href="/assets/fonts/SourceSans3VF-Upright.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/assets/court.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css"><link rel="stylesheet" href="/assets/projection.css"><link rel="stylesheet" href="/assets/players3d.css">
+  <script type="module" src="/assets/players3d.js"></script>
+  <link rel="stylesheet" href="/assets/navigation.css">
+<link rel="stylesheet" href="/assets/showcase.css"></head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">CourtVision3D</a>
+    <button class="menu-button" aria-expanded="false" aria-controls="tools" type="button">Menu</button>
+    <nav id="tools" aria-label="Workspace"></nav>
+  </header>
+  <main>
+    <div class="page-heading"><div><h1>Players in 3D</h1><p>Select a numbered player, compare the outline with the camera image.</p></div><div class="frame-picker">        <h2 id="p3-frames-title">Keyframe</h2>
+        <div id="p3-frames" class="reg-jump-list p3-frames" role="group" aria-label="Keyframe"></div>
+</div></div>
+    <a href="/assets/skeleton.html">View player 16 on the 3D court →</a>
+    <div id="p3-error" class="error-banner" role="alert" hidden><span id="p3-error-text"></span><button id="p3-reload" class="button" type="button">Reload</button></div>
+    <nav class="scene-links" aria-label="Jump to"><a href="#p3-scene-title">3D scene</a><a href="#photo-title">Camera image</a><a href="#p3-players-title">Player list</a></nav>
+    <div class="projection-layout" id="p3-workspace" aria-busy="true">
+      <section class="projection-image" aria-labelledby="p3-scene-title">
+        <div class="panel-heading"><h2 id="p3-scene-title">Court scene, frame <span id="p3-frame-label">–</span></h2><span id="p3-count"></span></div>
+        <div class="image-toolbar">
+          <div class="p3-views" role="group" aria-label="Viewpoint"><span>View</span>
+            <button class="button" type="button" data-view="camera" aria-pressed="true" disabled>Camera</button>
+            <button class="button" type="button" data-view="overview" aria-pressed="false" disabled>Overview</button>
+            <button class="button" type="button" data-view="top" aria-pressed="false" disabled>Top</button>
+          </div>
+          <div class="reg-toggles" role="group" aria-label="Visible layers"><span>Show</span><button id="p3-cloud" class="button" role="switch" aria-checked="true" type="button" disabled>Depth points</button><button id="p3-lines" class="button" role="switch" aria-checked="true" type="button" disabled>Court lines</button><button id="p3-heights" class="button" role="switch" aria-checked="false" type="button" disabled>Heights</button></div>
+        </div>
+        <div class="canvas-wrap p3-scene-wrap"><canvas id="p3-scene" tabindex="0" aria-label="3D court scene with the measured players. Drag to rotate, scroll to zoom."></canvas></div>
+        <p class="image-hint"><span>Drag to rotate. Shift and drag to move. Scroll to zoom.</span><span>Select a number to see height. Figures and circles are schematic.</span></p>
+        <div class="panel-heading p3-image-heading"><h2 id="photo-title">Camera frame with detected players</h2></div>
+        <div class="canvas-wrap p3-image-wrap"><canvas id="p3-image" aria-label="Camera frame with numbered player outlines and optional height estimates"></canvas></div>
+      </section>
+      <aside class="projection-results" data-reveal aria-labelledby="p3-frames-title">
+        <p id="p3-status" role="status" aria-live="polite">Loading the 3D scenes…</p>
+        <section id="p3-review" aria-labelledby="p3-review-title" hidden>
+          <h2 id="p3-review-title">Review detections</h2>
+          <p id="p3-review-progress">Loading your review…</p>
+          <p id="p3-review-empty" class="reg-muted">Select a player in the table, the scene or the camera frame to review them.</p>
+          <div id="p3-review-player" hidden>
+            <p id="p3-review-question"></p>
+            <div class="p3-verdicts" role="group" aria-label="Verdict">
+              <button class="button" type="button" data-verdict="correct" aria-pressed="false">Correct</button>
+              <button class="button" type="button" data-verdict="wrong" aria-pressed="false">Wrong</button>
+              <button id="p3-clear" class="button subtle" type="button">Clear verdict</button>
+            </div>
+            <fieldset id="p3-reasons" hidden><legend>What is wrong? Choose all that apply.</legend><div id="p3-reason-list"></div></fieldset>
+            <label class="p3-note-label" for="p3-note">Note, optional</label>
+            <textarea id="p3-note" maxlength="300" rows="2"></textarea>
+            <button id="p3-save-note" class="button subtle" type="button">Save note</button>
+          </div>
+          <h3 class="p3-sub">Missed players</h3>
+          <p class="reg-muted">If a player on the court has no outline, mark their feet in the camera frame.</p>
+          <button id="p3-missed-mode" class="button" type="button" aria-pressed="false">Mark a missed player</button>
+          <ul id="p3-missed-list" class="p3-missed-list"></ul>
+          <div class="p3-review-actions"><button id="p3-undo" class="button subtle" type="button">Undo last edit</button><button id="p3-finish" class="button primary" type="button">Finish review</button></div>
+          <p id="p3-save-status" role="status" aria-live="polite"></p>
+        </section>
+        <section aria-labelledby="p3-players-title">
+          <h2 id="p3-players-title">Players on the court</h2>
+          <div class="check-table-wrap"><table class="check-table" id="p3-table"><caption>Position is where the feet meet the floor, from the left baseline and far sideline.</caption><thead><tr><th scope="col">Player</th><th scope="col">Height</th><th scope="col">Position x, y</th><th scope="col">Review</th></tr></thead><tbody id="p3-rows"></tbody></table></div>
+          <p class="trial-limit">Very short values usually mean a crouching player, two players merged into one outline, or a player cut off at the image edge.</p>
+        </section>
+        <section class="p3-validation" aria-labelledby="p3-validation-title">
+          <h2 id="p3-validation-title">How accurate is this?</h2>
+          <p id="p3-validation"></p>
+        </section>
+        
+        <div hidden><p id="p3-details"></p><p id="p3-review-path"></p><p class="p3-downloads"><a id="p3-review-json" href="#">JSON</a> <a id="p3-review-csv" href="#">CSV</a></p></div>
+      </aside>
+    </div>
+  </main>
+<footer class="site-footer">
+  <p>CourtVision3D is an independent research demonstration. Court positions, 3D poses and heights are model estimates, not measurements.</p>
+  <p>Source footage: <a href="https://www.youtube.com/watch?v=721_GUZ_49o" rel="noopener noreferrer">BME-MAFC vs. Eszterházy SC · CAMUGO Channel 3 (YouTube)</a>. The footage belongs to its rights holders; attribution does not grant a reuse licence or imply endorsement. Images may show identifiable players.</p>
+  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/adobe-fonts/source-sans" rel="noopener noreferrer">Source Sans 3</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
+  <p>No analytics, cookies or accounts; only the light or dark preference is stored in this browser. GitHub Pages logs visitor IP addresses for security (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noopener noreferrer">details</a>). © 2026 CourtVision3D. Code and data on this site are not licensed for reuse.</p>
+</footer>
+</body></html>

@@ -1,0 +1,22 @@
+CourtVision3D public demo: third-party notices
+
+three.js (r187) is bundled under /assets/vendor/three/.
+Copyright 2010-2026 three.js authors. MIT licence.
+Full licence: /assets/vendor/three/LICENSE
+
+Source Sans 3 (variable, upright) is bundled under /assets/fonts/.
+Copyright 2010-2024 Adobe. SIL Open Font Licence 1.1.
+Full licence: /assets/fonts/OFL-SourceSans3.txt
+Provenance: /assets/fonts/provenance.json
+
+The 3D positions, poses and point clouds shown here are outputs of a local
+processing pipeline that used third-party models (RTMPose, MediaPipe Pose,
+torchvision Mask R-CNN, MoGe-2). No model weights or processing code are
+distributed with this site.
+
+Source footage: BME-MAFC vs. Eszterhazy SC, CAMUGO Channel 3 (YouTube),
+https://www.youtube.com/watch?v=721_GUZ_49o
+These software licences do not license the original match footage or
+establish permission to republish images of the people shown in it.
+
+Code and data on this site: (c) 2026 CourtVision3D. Not licensed for reuse.

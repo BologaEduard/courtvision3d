@@ -1,0 +1,40 @@
+/* Public showcase only: footer and the media page that replaces the collection tools. */
+.site-footer {
+  max-width: 1240px;
+  margin: 40px auto 0;
+  padding: 22px 32px 40px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+  display: grid;
+  gap: 6px;
+}
+.site-footer p { margin: 0; max-width: 100ch; }
+.site-footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--faint); }
+@media (hover: hover) and (pointer: fine) {
+  .site-footer a { transition: color var(--t-hover) var(--ease-out); }
+  .site-footer a:hover { color: var(--ink); }
+}
+
+main.collect { max-width: 1240px; }
+.collect-intro { max-width: 68ch; color: var(--muted); margin: 6px 0 28px; }
+.collect-grid { display: grid; gap: 36px; }
+.collect-item { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 24px; align-items: start; }
+.collect-item h2 { margin: 0 0 8px; }
+.collect-item p { margin: 0; color: var(--muted); max-width: 52ch; }
+.collect-media {
+  margin: 0;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: var(--stage);
+  box-shadow: var(--shadow-1);
+}
+.collect-media img, .collect-media video { display: block; width: 100%; height: auto; }
+@media (max-width: 860px) {
+  .collect-item { grid-template-columns: 1fr; }
+  .site-footer { padding: 20px 18px 32px; }
+}
+
+/* The detection review needs the local app; hide its column in the public table. */
+#p3-table th:nth-child(4), #p3-table td:nth-child(4) { display: none; }

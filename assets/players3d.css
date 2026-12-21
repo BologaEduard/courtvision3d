@@ -1,0 +1,98 @@
+.p3-views, .reg-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Segmented groups (viewpoint, keyframe): one sunk track, the chosen option settles in dark. */
+.p3-views, .p3-frames {
+  gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: calc(var(--r-s) + 3px); background: var(--surface-sunk);
+}
+body #p3-workspace .image-toolbar .p3-views > span { flex-basis: auto; padding: 0 8px 0 7px; line-height: 20px; }
+body #p3-workspace .p3-views .button, .p3-frames .button {
+  min-height: 32px; padding: 6px 12px; border-color: transparent; background: transparent;
+  transition: background-color var(--t-ui) var(--ease-out), color var(--t-ui) ease, border-color var(--t-ui) ease, transform var(--t-press) var(--ease-out);
+}
+body #p3-workspace .p3-views .button[aria-pressed="true"], .p3-frames .button[aria-pressed="true"] {
+  color: var(--action-ink); background: var(--action); border-color: var(--action); box-shadow: var(--shadow-1);
+  animation: p3-settle var(--t-ui) var(--ease-out);
+}
+@keyframes p3-settle { from { transform: scale(.94); } }
+@media (hover: hover) and (pointer: fine) {
+  body #p3-workspace .p3-views .button:hover:not(:disabled):not([aria-pressed="true"]),
+  .p3-frames .button:hover:not([aria-pressed="true"]) { background: var(--accent-soft); border-color: transparent; }
+}
+.reg-toggles > span { margin-right: 2px; }
+.frame-picker h2 { font-size: 15px; font-weight: 600; color: var(--muted); }
+
+.p3-scene-wrap { height: clamp(300px, calc(100vh - 420px), 640px); background: var(--scene-bg); }
+.p3-image-wrap { height: clamp(220px, 34vw, 460px); height: round(down, clamp(220px, 34vw, 460px), 1px); background: var(--stage); }
+#p3-scene { cursor: grab; touch-action: none; }
+#p3-scene.dragging { cursor: grabbing; }
+#p3-image { cursor: pointer; }
+#p3-image.marking { cursor: crosshair; }
+.p3-image-heading { margin-top: 22px; }
+#p3-count { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.p3-frames { margin: 6px 0 4px; }
+.p3-frames .button { font-size: 15px; font-variant-numeric: tabular-nums; }
+.p3-frames .p3-done { margin-left: 6px; font-size: 13px; }
+.projection-results section { margin-bottom: 22px; }
+.projection-results section h2 { font-size: 15px; margin-bottom: 6px; }
+#p3-workspace .projection-results section#p3-review h2 { font-size: 17px; line-height: 24px; }
+
+/* Player table: rows highlight on hover, the selected row keeps an amber edge. */
+#p3-rows tr { cursor: pointer; }
+#p3-rows tr > * { transition: background-color var(--t-hover) ease, box-shadow var(--t-ui) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { #p3-rows tr:hover > * { background: var(--accent-soft); } }
+#p3-rows tr[aria-selected="true"] > * { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+#p3-rows tr[aria-selected="true"] > th { box-shadow: inset 3px 0 0 var(--accent); }
+#p3-rows th { padding-left: 10px; }
+#p3-table thead th:first-child { padding-left: 10px; }
+#p3-rows tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+#p3-rows td:nth-of-type(1) { font-size: 17px; font-weight: 300; letter-spacing: -.01em; color: var(--ink); }
+#p3-rows .short td:nth-of-type(1) { color: var(--warn); }
+#p3-rows .short { color: var(--muted); }
+#p3-validation { font-size: 15px; }
+#p3-details { font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
+#p3-table th, #p3-table td { white-space: nowrap; }
+
+/* Review: verdicts take the state colour, the text always names the state too. */
+#p3-review { padding: 0 0 18px; border-bottom: 1px solid var(--line); }
+#p3-review-progress { font-size: 15px; margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
+#p3-review-player { animation: cv-rise var(--t-ui) var(--ease-out) both; }
+#p3-review-question { font-weight: 600; margin: 4px 0 8px; }
+.p3-verdicts { display: flex; gap: 8px; flex-wrap: wrap; }
+.p3-verdicts .button[aria-pressed="true"] { animation: p3-settle var(--t-ui) var(--ease-out); }
+.p3-verdicts [data-verdict="correct"][aria-pressed="true"] { color: var(--action-ink); background: var(--ok); border-color: var(--ok); }
+.p3-verdicts [data-verdict="wrong"][aria-pressed="true"] { color: var(--action-ink); background: var(--danger); border-color: var(--danger); }
+#p3-reasons { border: 0; margin: 12px 0 0; padding: 0; animation: cv-rise var(--t-ui) var(--ease-out) both; }
+#p3-reasons legend { font-size: 14px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+#p3-reason-list label { display: flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 400; padding: 3px 0; cursor: pointer; }
+#p3-reason-list input { width: 17px; height: 17px; accent-color: var(--danger); }
+.p3-note-label { display: block; margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
+#p3-note { width: 100%; font: inherit; font-size: 15px; padding: 6px 8px; resize: vertical; }
+#p3-save-note { margin-top: 6px; }
+.p3-sub { font-size: 15px; margin: 18px 0 4px; }
+#p3-missed-mode { margin-top: 8px; }
+#p3-missed-mode[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent); }
+.p3-missed-list { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
+.p3-missed-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.p3-missed-list .button { min-height: 28px; padding: 0 10px; font-size: 14px; }
+.p3-review-actions { display: flex; gap: 8px; margin-top: 16px; }
+.p3-review-actions #p3-finish { flex: 1; }
+#p3-save-status { min-height: 22px; font-size: 14px; color: var(--muted); margin-top: 8px; }
+#p3-save-status.error { color: var(--danger); }
+.p3-verdict-correct { color: var(--ok); font-weight: 600; }
+.p3-verdict-wrong { color: var(--danger); font-weight: 600; }
+.p3-verdict-unreviewed { color: var(--muted); }
+#p3-review-path { font-size: 13px; overflow-wrap: anywhere; color: var(--muted); }
+.p3-downloads { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; }
+
+@media (max-width: 760px) {
+  .p3-scene-wrap { height: 70vw; height: round(down, 70vw, 1px); min-height: 250px; max-height: 440px; }
+  .p3-image-wrap { height: 56vw; height: round(down, 56vw, 1px); min-height: 200px; }
+  body #p3-workspace .p3-views .button, .p3-frames .button { min-height: 44px; }
+  .p3-missed-list .button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body #p3-workspace .p3-views .button[aria-pressed="true"], .p3-frames .button[aria-pressed="true"],
+  .p3-verdicts .button[aria-pressed="true"] { animation: none; }
+  #p3-review-player, #p3-reasons { animation-name: cv-fade !important; }
+}
+main .scene-links a { line-height: 22px; }

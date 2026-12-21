@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><script src="/assets/theme-init.js"></script><script src="/assets/static-api.js"></script><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Court registration · CourtVision3D</title>
+  <link rel="preload" href="/assets/fonts/SourceSans3VF-Upright.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/assets/court.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css"><link rel="stylesheet" href="/assets/projection.css"><link rel="stylesheet" href="/assets/registration.css">
+  <script type="module" src="/assets/registration.js"></script>
+  <link rel="stylesheet" href="/assets/navigation.css">
+<link rel="stylesheet" href="/assets/showcase.css"></head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">CourtVision3D</a>
+    <button class="menu-button" aria-expanded="false" aria-controls="tools" type="button">Menu</button>
+    <nav id="tools" aria-label="Workspace"></nav>
+  </header>
+  <main>
+    <div class="page-heading"><div><h1>Court registration</h1><p>Press Play or drag the timeline to check whether the projected lines follow the court.</p></div></div>
+    <div id="reg-error" class="error-banner" role="alert" hidden><span id="reg-error-text"></span><button id="reg-reload" class="button" type="button">Reload</button></div>
+    <div class="projection-layout" id="reg-workspace" aria-busy="true">
+      <section class="projection-image" aria-labelledby="reg-image-title">
+        <div class="panel-heading"><h2 id="reg-image-title">Frame <span id="reg-frame-label">–</span></h2><span id="reg-frame-time"></span></div>
+        <div class="image-toolbar">
+          <div class="zoom-controls" role="group" aria-label="Image zoom"><button id="reg-out" class="button square" type="button" aria-label="Zoom out" disabled>−</button><span id="reg-zoom">100%</span><button id="reg-in" class="button square" type="button" aria-label="Zoom in" disabled>+</button><button id="reg-fit" class="button subtle" type="button" disabled>Fit image</button></div>
+          <div class="reg-toggles"><button id="reg-lines" class="button" role="switch" aria-checked="true" type="button" disabled>Court lines</button><button id="reg-points" class="button" role="switch" aria-checked="true" type="button" disabled>Manual points</button></div>
+        </div>
+        <div class="canvas-wrap" id="reg-canvas-wrap"><canvas id="reg-canvas" tabindex="0" aria-label="Read-only camera frame with the projected court template and the manually annotated points"></canvas></div>
+        <div class="reg-timeline">
+          <button id="reg-prev" class="button square" type="button" aria-label="Previous frame" disabled>‹</button>
+          <button id="reg-play" class="button" type="button" disabled>Play</button>
+          <button id="reg-next" class="button square" type="button" aria-label="Next frame" disabled>›</button>
+          <input id="reg-slider" type="range" min="0" max="0" value="0" step="1" aria-label="Frame" disabled>
+        </div>
+        <p class="image-hint"><span>Left and right arrow keys step through frames. Space plays or pauses.</span><span>Scroll to zoom. Drag to pan.</span></p>
+        <ul class="projection-legend" aria-label="Overlay legend"><li><span class="legend-court"></span>Projected court</li><li><span class="legend-observed"></span>Manual point</li><li><span class="legend-predicted"></span>Projected landmark and error</li></ul>
+      </section>
+      <aside class="projection-results" data-reveal aria-labelledby="reg-frame-title">
+        <h2 id="reg-frame-title">This frame</h2>
+        <p id="reg-status" role="status" aria-live="polite">Loading the registration…</p>
+        <dl class="reg-facts"><dt>Source</dt><dd id="reg-source">–</dd><dt>Keyframe</dt><dd id="reg-anchor">–</dd><dt>Tracked features</dt><dd id="reg-inliers">–</dd></dl>
+        <section id="reg-points-section" aria-labelledby="reg-points-title">
+          <h2 id="reg-points-title">Manual points on this frame</h2>
+          <p id="reg-points-empty" class="reg-muted">No annotated points on this frame.</p>
+          <div class="check-table-wrap"><table class="check-table" id="reg-points-table" hidden><caption>Distance between the manual point and the projected landmark</caption><thead><tr><th scope="col">Point</th><th scope="col">Use</th><th scope="col">Error px</th></tr></thead><tbody id="reg-point-rows"></tbody></table></div>
+        </section>
+        <section class="reg-jumps" aria-labelledby="reg-jumps-title">
+          <h2 id="reg-jumps-title">Frames with the manual points</h2>
+          <div id="reg-jump-list" class="reg-jump-list"></div>
+        </section>
+        <section class="reg-eval" aria-labelledby="reg-eval-title">
+          <h2 id="reg-eval-title">Held-out test</h2>
+          <p id="reg-eval-summary"></p>
+          <p class="trial-limit">Test frames 714, 730 and 735 were evaluated once, after the tracker was frozen. All points come from the same clip and annotator.</p>
+        </section>
+        
+        <p id="reg-details" hidden></p>
+      </aside>
+    </div>
+  </main>
+<footer class="site-footer">
+  <p>CourtVision3D is an independent research demonstration. Court positions, 3D poses and heights are model estimates, not measurements.</p>
+  <p>Source footage: <a href="https://www.youtube.com/watch?v=721_GUZ_49o" rel="noopener noreferrer">BME-MAFC vs. Eszterházy SC · CAMUGO Channel 3 (YouTube)</a>. The footage belongs to its rights holders; attribution does not grant a reuse licence or imply endorsement. Images may show identifiable players.</p>
+  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/adobe-fonts/source-sans" rel="noopener noreferrer">Source Sans 3</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
+  <p>No analytics, cookies or accounts; only the light or dark preference is stored in this browser. GitHub Pages logs visitor IP addresses for security (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noopener noreferrer">details</a>). © 2026 CourtVision3D. Code and data on this site are not licensed for reuse.</p>
+</footer>
+</body></html>

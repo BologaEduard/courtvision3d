@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><script src="/assets/theme-init.js"></script><script src="/assets/static-api.js"></script><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collect · CourtVision3D</title>
+  <link rel="preload" href="/assets/fonts/SourceSans3VF-Upright.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/assets/court.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+  <script type="module" src="/assets/navigation.js"></script>
+  <link rel="stylesheet" href="/assets/navigation.css">
+<link rel="stylesheet" href="/assets/showcase.css"></head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">CourtVision3D</a>
+    <button class="menu-button" aria-expanded="false" aria-controls="tools" type="button">Menu</button>
+    <nav id="tools" aria-label="Workspace"></nav>
+  </header>
+  <main class="collect">
+    <div class="page-heading"><div><h1>Collect</h1><p>Every result on this site starts from points and lines clicked by hand in the local app. The collection tools save to disk, so this public demo shows them as recordings.</p></div></div>
+    <div class="collect-grid">
+      <section class="collect-item" aria-labelledby="collect-points">
+        <figure class="collect-media"><video src="/media/points.mp4" poster="/media/points.jpg" controls muted playsinline preload="metadata" aria-label="Recording: marking court landmarks with the magnifier"></video></figure>
+        <div><h2 id="collect-points">Court points</h2><p>Click each highlighted court landmark. The magnifier shows the original pixels, every click is saved as a new revision, and Undo steps back.</p></div>
+      </section>
+      <section class="collect-item" aria-labelledby="collect-lines">
+        <figure class="collect-media"><img src="/media/lines.jpg" width="1440" height="900" loading="lazy" alt="Court line annotation on keyframe 697 with the far sideline selected"></figure>
+        <div><h2 id="collect-lines">Court lines</h2><p>Each visible part of six court lines is marked with two clicks on three keyframes. These keyframes anchor the court tracking.</p></div>
+      </section>
+    </div>
+  </main>
+<footer class="site-footer">
+  <p>CourtVision3D is an independent research demonstration. Court positions, 3D poses and heights are model estimates, not measurements.</p>
+  <p>Source footage: <a href="https://www.youtube.com/watch?v=721_GUZ_49o" rel="noopener noreferrer">BME-MAFC vs. Eszterházy SC · CAMUGO Channel 3 (YouTube)</a>. The footage belongs to its rights holders; attribution does not grant a reuse licence or imply endorsement. Images may show identifiable players.</p>
+  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/adobe-fonts/source-sans" rel="noopener noreferrer">Source Sans 3</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
+  <p>No analytics, cookies or accounts; only the light or dark preference is stored in this browser. GitHub Pages logs visitor IP addresses for security (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noopener noreferrer">details</a>). © 2026 CourtVision3D. Code and data on this site are not licensed for reuse.</p>
+</footer>
+</body>
+</html>
