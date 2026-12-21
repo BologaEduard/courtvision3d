@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><script src="/assets/theme-init.js"></script><script src="/assets/static-api.js"></script><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Player motion · CourtVision3D</title><link rel="icon" href="/assets/court.svg">
+<title>Player motion – CourtVision3D</title><link rel="icon" href="/assets/court.svg">
 <link rel="stylesheet" href="/assets/app.css"><link rel="stylesheet" href="/assets/navigation.css">
 <link rel="stylesheet" href="/assets/player.css"><link rel="stylesheet" href="/assets/motion.css">
 <script type="module" src="/assets/motion.js"></script><link rel="stylesheet" href="/assets/showcase.css"></head><body>
 <header class="topbar"><a class="brand" href="/">CourtVision3D</a>
 <button class="menu-button" aria-expanded="false" aria-controls="tools" type="button">Menu</button>
 <nav id="tools" aria-label="Workspace"></nav></header>
-<main><div class="heading"><div><a href="/assets/skeleton.html">← Player 16 in 3D</a><h1>Player 16 in motion</h1></div>
+<main><div class="heading"><div><a href="/assets/skeleton.html">Player 16 in 3D</a><h1>Player 16 in motion</h1></div>
 <a id="replay3d" href="/assets/skeleton.html" class="button primary">Play 3D motion</a>
 <a id="team3d" href="/assets/team.html?player=T34" class="button">Team replay</a>
 <a href="/data/motion/preview.mp4" download="tdk-16-643-697.mp4">Download raw MP4</a></div>
@@ -31,10 +31,10 @@
 <div class="trackbar"><span id="leftFoot"></span><span id="rightFoot"></span><strong id="footWarning"></strong></div>
 <p class="hint">The path follows estimated support, not the body centre. Dashes bridge missing contact estimates. Shoe dots are model predictions. Ankle edits affect the pose view only.</p>
 <div class="trackbar" id="footJumps">Jump to
-<button type="button" class="button" data-frame="643">643 · Right support</button>
-<button type="button" class="button" data-frame="657">657 · Left support</button>
-<button type="button" class="button" data-frame="697">697 · Both feet</button>
-<button type="button" class="button" data-frame="676">676 · Longest gap</button></div>
+<button type="button" class="button" data-frame="643">643: Right support</button>
+<button type="button" class="button" data-frame="657">657: Left support</button>
+<button type="button" class="button" data-frame="697">697: Both feet</button>
+<button type="button" class="button" data-frame="676">676: Longest gap</button></div>
 </section>
 <p id="trackError" role="status" hidden>Court path unavailable. The raw pose is still available.</p>
 <label id="reviewOption" hidden><input type="checkbox" id="reviewed"> Use saved ankle marks</label>
@@ -44,8 +44,8 @@
 <p class="hint">Each crop follows the player. Rings show warnings from the raw estimates. Flow checks can fail when another player blocks the view. Skipped points keep the original estimate. The raw 2D pose is unsmoothed.</p>
 </div></main><footer class="site-footer">
   <p>CourtVision3D is an independent research demonstration. Court positions, 3D poses and heights are model estimates, not measurements.</p>
-  <p>Source footage: <a href="https://www.youtube.com/watch?v=721_GUZ_49o" rel="noopener noreferrer">BME-MAFC vs. Eszterházy SC · CAMUGO Channel 3 (YouTube)</a>. The footage belongs to its rights holders; attribution does not grant a reuse licence or imply endorsement. Images may show identifiable players.</p>
-  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/adobe-fonts/source-sans" rel="noopener noreferrer">Source Sans 3</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
+  <p>Source footage: <a href="https://www.youtube.com/watch?v=721_GUZ_49o" rel="noopener noreferrer">BME-MAFC vs. Eszterházy SC, CAMUGO Channel 3 (YouTube)</a>. The footage belongs to its rights holders; attribution does not grant a reuse licence or imply endorsement. Images may show identifiable players.</p>
+  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/Omnibus-Type/Archivo" rel="noopener noreferrer">Archivo</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
   <p>No analytics, cookies or accounts; only the light or dark preference is stored in this browser. GitHub Pages logs visitor IP addresses for security (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noopener noreferrer">details</a>). © 2026 CourtVision3D. Code and data on this site are not licensed for reuse.</p>
 </footer>
 </body></html>

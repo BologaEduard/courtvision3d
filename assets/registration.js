@@ -31,7 +31,7 @@ function loadImage(fid){
 function pt(uv){return view.toCanvas(uv[0],uv[1]);}
 function path(points,color,w){ctx.beginPath();points.forEach((uv,i)=>{const [x,y]=pt(uv);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();}
 function marker(uv,color,square=false){const [x,y]=pt(uv);ctx.beginPath();if(square)ctx.rect(x-4.5,y-4.5,9,9);else ctx.arc(x,y,5,0,Math.PI*2);ctx.strokeStyle='white';ctx.lineWidth=4.5;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.stroke();}
-function label(uv,text){const [x,y]=pt(uv);ctx.font='600 12px "Source Sans 3", sans-serif';const w=ctx.measureText(text).width+6;ctx.fillStyle='#172b39';ctx.fillRect(x+8,y-22,w,17);ctx.fillStyle='white';ctx.fillText(text,x+11,y-9);}
+function label(uv,text){const [x,y]=pt(uv);ctx.font='600 12px "Archivo", sans-serif';const w=ctx.measureText(text).width+6;ctx.fillStyle='#172b39';ctx.fillRect(x+8,y-22,w,17);ctx.fillStyle='white';ctx.fillText(text,x+11,y-9);}
 function draw(){
   ctx.clearRect(0,0,width,height);
   if(!view||!image)return;
@@ -49,7 +49,7 @@ function draw(){
 function panel(){
   const f=frame();
   $('reg-frame-label').textContent=String(f.frame_id);
-  $('reg-frame-time').textContent=`${f.timestamp_s.toFixed(3)} s · ${index+1} of ${state.frames.length}`;
+  $('reg-frame-time').textContent=`${f.timestamp_s.toFixed(3)} s, ${index+1} of ${state.frames.length}`;
   $('reg-slider').value=String(index);$('reg-slider').setAttribute('aria-valuetext',`Frame ${f.frame_id}`);
   $('reg-source').textContent=f.kind==='anchor'?'Keyframe fitted to manual points and lines':`Tracked, ${f.steps_from_anchor} ${f.steps_from_anchor===1?'frame':'frames'} from the keyframe`;
   $('reg-anchor').textContent=String(f.anchor_frame);
@@ -84,7 +84,7 @@ function summary(){
   const verdict={T1_usable:'usable',T2_partial:'partly usable',T3_not_usable:'not usable'}[e.test_outcome]||e.test_outcome;
   $('reg-eval-summary').textContent=`Result: ${verdict}. Median error ${t.median.toFixed(1)} px, 90th percentile ${t.p90.toFixed(1)} px over ${t.n} points. Without tracking (keyframe copied) the median would be ${s.median.toFixed(1)} px.`;
   $('reg-details').textContent=`${state.method}. Registration ${state.registration_sha256.slice(0,16)}. Template ${state.template_sha256.slice(0,16)}. Status: derived estimate, not ground truth.`;
-  const buttons=state.frames.map((f,i)=>({f,i})).filter(({f})=>f.points.length).map(({f,i})=>{const b=document.createElement('button');b.type='button';b.className='button subtle';b.dataset.frame=String(f.frame_id);b.textContent=String(f.frame_id);b.title=`${f.points.length} points · ${[...new Set(f.points.map(p=>ROLE[p.role]))].join(', ')}`;b.addEventListener('click',()=>{stop();show(i);});return b;});
+  const buttons=state.frames.map((f,i)=>({f,i})).filter(({f})=>f.points.length).map(({f,i})=>{const b=document.createElement('button');b.type='button';b.className='button subtle';b.dataset.frame=String(f.frame_id);b.textContent=String(f.frame_id);b.title=`${f.points.length} points: ${[...new Set(f.points.map(p=>ROLE[p.role]))].join(', ')}`;b.addEventListener('click',()=>{stop();show(i);});return b;});
   $('reg-jump-list').replaceChildren(...buttons);
 }
 async function load(){

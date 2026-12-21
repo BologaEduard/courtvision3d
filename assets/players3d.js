@@ -159,7 +159,7 @@ function drawScene() {
   }
   if (view === 'orbit') drawCameraMarker(P, dpr, seg);
   const order = frame.players.map(p => ({ p, q: P.project([...p.position_m, 0]) })).filter(o => o.q).sort((a, b) => b.q[2] - a.q[2]);
-  sctx.font = `600 ${Math.round(12 * dpr)}px "Source Sans 3", sans-serif`;
+  sctx.font = `600 ${Math.round(12 * dpr)}px "Archivo", sans-serif`;
   for (const p of frame.players) p._hit = p._label = null;
   for (const { p } of order) drawPlayer(P, p, dpr);
   drawLabels(sctx, order.map(({p}) => p), dpr, false);
@@ -270,7 +270,7 @@ function drawLabels(ctx, players, dpr, photo) {
   const w = ctx.canvas.width, h = ctx.canvas.height, occupied = [];
   const anchors = players.map(p => photo ? p._photoAnchor : p._hit?.[1]).filter(Boolean);
   ctx.save();
-  ctx.font = '650 '+Math.round(13*dpr)+'px "Source Sans 3", sans-serif';
+  ctx.font = '650 '+Math.round(13*dpr)+'px "Archivo", sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const key = photo ? '_photoLabel' : '_label';
   for (const p of players.sort((a,b)=>Number(b.index===selected)-Number(a.index===selected))) {
@@ -320,7 +320,7 @@ function drawImage() {
   if (!image || !frame) return;
   const s = Math.min(w / 960, h / 540), ox = (w - 960 * s) / 2, oy = (h - 540 * s) / 2;
   ictx.drawImage(image, ox, oy, 960 * s, 540 * s);
-  ictx.font = `600 ${Math.round(12 * dpr)}px "Source Sans 3", sans-serif`;
+  ictx.font = `600 ${Math.round(12 * dpr)}px "Archivo", sans-serif`;
   for (const p of frame.players) {
     const on = p.index === selected;
     p._path = new Path2D();

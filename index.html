@@ -2,92 +2,102 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><script src="/assets/theme-init.js"></script><script src="/assets/static-api.js"></script><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Overview · CourtVision3D</title>
-  <link rel="preload" href="/assets/fonts/SourceSans3VF-Upright.woff2" as="font" type="font/woff2" crossorigin>
+  <title>Overview – CourtVision3D</title>
+  <link rel="preload" href="/assets/fonts/ArchivoVF-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/assets/court.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/app.css"><link rel="stylesheet" href="/assets/overview.css">
   <script type="module" src="/assets/overview.js"></script>
   <link rel="stylesheet" href="/assets/navigation.css">
 <link rel="stylesheet" href="/assets/showcase.css"></head>
-<body>
+<body class="home">
   <header class="topbar">
     <a class="brand" href="/">CourtVision3D</a>
     <button class="menu-button" aria-expanded="false" aria-controls="tools" type="button">Menu</button>
     <nav id="tools" aria-label="Workspace"></nav>
   </header>
   <main class="overview">
-    <div class="ov-intro">
-      <div>
-        <h1>Overview</h1>
-        <p>Where the TDK clip stands. Pick a stage to continue.</p>
+    <div class="ov-stagebox" id="ov-stagebox">
+      <canvas id="ov-ball" tabindex="0" aria-label="Basketball on a dial. Drag it, scroll, or use the arrow keys to turn to another stage." aria-describedby="ov-hint"></canvas>
+      <div class="ov-dial" id="ov-dial" role="tablist" aria-label="Project stages">
+        <button type="button" role="tab" id="tab-collect" aria-controls="stage-collect" data-stage="0"><span class="tab-name">Collect</span><span class="tab-metric" id="ov-dial-collect">–</span></button>
+        <button type="button" role="tab" id="tab-calibrate" aria-controls="stage-calibrate" data-stage="1"><span class="tab-name">Calibrate</span><span class="tab-metric" id="ov-dial-calibrate">–</span></button>
+        <button type="button" role="tab" id="tab-reconstruct" aria-controls="stage-reconstruct" data-stage="2"><span class="tab-name">Reconstruct</span><span class="tab-metric" id="ov-dial-reconstruct">–</span></button>
+        <button type="button" role="tab" id="tab-replay" aria-controls="stage-replay" data-stage="3"><span class="tab-name">Replay</span><span class="tab-metric" id="ov-dial-replay">–</span></button>
       </div>
-      <div class="ov-sources-wrap" id="ov-sources" aria-busy="true">
-        <dl class="ov-sources">
-          <div><dt>Sources</dt><dd><span class="ov-num" id="ov-sequences" data-skeleton>0</span></dd></div>
-          <div><dt>Frames</dt><dd><span class="ov-num" id="ov-frames" data-skeleton>0</span></dd></div>
-        </dl>
-        <p class="ov-status" role="status" aria-live="polite">Loading sources…</p>
-      </div>
+      <p class="ov-hint" id="ov-hint">Turn the ball to move between stages.</p>
     </div>
 
-    <section class="ov-stage ov-replay" id="stage-replay" aria-labelledby="replay-title" aria-busy="true">
-      <figure class="ov-court">
-        <a class="ov-court-link" href="/assets/team.html" aria-label="Open the team replay">
-          <canvas id="ov-court" role="img" aria-label="Top view of the 28 by 15 metre court with each player's pelvis path replayed"></canvas>
-        </a>
-      </figure>
-      <div class="ov-replay-side">
-        <div class="ov-stage-head"><h2 id="replay-title">Replay</h2><p class="ov-status" role="status" aria-live="polite">Loading the team…</p></div>
-        <dl class="ov-team">
-          <div class="ov-team-all"><dt>Players</dt><dd><span class="ov-num" id="ov-players" data-skeleton>0</span></dd></div>
-          <div><dt><i class="ov-dot black" aria-hidden="true"></i>Black</dt><dd><span class="ov-num" id="ov-black" data-skeleton>0</span></dd></div>
-          <div><dt><i class="ov-dot white" aria-hidden="true"></i>White</dt><dd><span class="ov-num" id="ov-white" data-skeleton>0</span></dd></div>
-        </dl>
-        <div class="ov-court-bar">
-          <button id="ov-play" class="button" type="button" disabled>Pause</button>
-          <span class="ov-frame">Frame <span id="ov-frame">–</span></span>
-          <span class="ov-progress" aria-hidden="true"><i id="ov-progress"></i></span>
+    <div class="ov-column">
+      <section class="ov-intro">
+        <h1>Basketball footage, rebuilt as a measured 3D court</h1>
+        <p>One broadcast camera. The court is marked by hand, tracked through the clip, and the players are placed and replayed in 3D.</p>
+        <div class="ov-sources-wrap" id="ov-sources" aria-busy="true">
+          <dl class="ov-sources">
+            <div><dt>Sources</dt><dd><span class="ov-num" id="ov-sequences" data-skeleton>0</span></dd></div>
+            <div><dt>Frames</dt><dd><span class="ov-num" id="ov-frames" data-skeleton>0</span></dd></div>
+          </dl>
+          <p class="ov-status" role="status" aria-live="polite">Loading sources…</p>
         </div>
-        <nav class="ov-links" aria-label="Replay tools"><a class="button primary" href="/assets/team.html">Team</a><a class="button" href="/assets/skeleton.html">Player</a></nav>
+      </section>
+
+      <div class="ov-panels">
+        <section class="ov-stage" id="stage-collect" role="tabpanel" aria-labelledby="tab-collect" aria-busy="true">
+          <div class="ov-stage-head"><h2>Collect</h2><p class="ov-status" role="status" aria-live="polite">Loading lines…</p></div>
+          <p class="ov-figure"><span class="ov-num" id="ov-lines-done" data-skeleton>0</span><span class="ov-of">of <span id="ov-lines-total">3</span> keyframes</span></p>
+          <p class="ov-caption">Court lines marked by hand and ready for review.</p>
+          <ul class="ov-keyframes" id="ov-keyframes" aria-label="Line records per keyframe"></ul>
+          <nav class="ov-links" aria-label="Collect tools"><a class="button" href="/collect">See the tools</a></nav>
+        </section>
+
+        <section class="ov-stage" id="stage-calibrate" role="tabpanel" aria-labelledby="tab-calibrate" aria-busy="true" hidden>
+          <div class="ov-stage-head"><h2>Calibrate</h2><p class="ov-status" role="status" aria-live="polite">Loading tracking…</p></div>
+          <p class="ov-figure"><span class="ov-num" id="ov-median" data-skeleton>0</span><span class="ov-unit">px median error</span></p>
+          <p class="ov-caption">Court position on held-out frames, compared with no tracking.</p>
+          <div class="ov-bars" id="ov-bars" aria-hidden="true">
+            <span class="ov-bar-label">Tracked</span><span class="ov-bar"><i id="ov-bar-tracked"></i></span>
+            <span class="ov-bar-label">Static</span><span class="ov-bar"><i id="ov-bar-static"></i></span>
+          </div>
+          <dl class="ov-facts">
+            <div><dt>p90</dt><dd><span id="ov-p90">–</span> px</dd></div>
+            <div><dt>Without tracking</dt><dd><span id="ov-static">–</span> px</dd></div>
+            <div><dt>Frames</dt><dd id="ov-reg-frames">–</dd></div>
+          </dl>
+          <nav class="ov-links" aria-label="Calibrate tools"><a class="button" href="/registration">Tracking</a></nav>
+        </section>
+
+        <section class="ov-stage" id="stage-reconstruct" role="tabpanel" aria-labelledby="tab-reconstruct" aria-busy="true" hidden>
+          <div class="ov-stage-head"><h2>Reconstruct</h2><p class="ov-status" role="status" aria-live="polite">Loading players…</p></div>
+          <ul class="ov-found" id="ov-found" aria-label="Players found in 3D per keyframe"></ul>
+          <p class="ov-caption">Players found in 3D per keyframe. Bar height is the estimated standing height.</p>
+          <nav class="ov-links" aria-label="Reconstruct tools"><a class="button" href="/players3d">3D players</a><a class="button" href="/motion">Motion</a></nav>
+        </section>
+
+        <section class="ov-stage" id="stage-replay" role="tabpanel" aria-labelledby="tab-replay" aria-busy="true" hidden>
+          <div class="ov-stage-head"><h2>Replay</h2><p class="ov-status" role="status" aria-live="polite">Loading the team…</p></div>
+          <dl class="ov-team">
+            <div><dt>Players</dt><dd><span class="ov-num" id="ov-players" data-skeleton>0</span></dd></div>
+            <div><dt><i class="ov-dot black" aria-hidden="true"></i>Black</dt><dd><span class="ov-num" id="ov-black" data-skeleton>0</span></dd></div>
+            <div><dt><i class="ov-dot white" aria-hidden="true"></i>White</dt><dd><span class="ov-num" id="ov-white" data-skeleton>0</span></dd></div>
+          </dl>
+          <figure class="ov-court">
+            <a class="ov-court-link" href="/assets/team.html" aria-label="Open the team replay">
+              <canvas id="ov-court" role="img" aria-label="Top view of the 28 by 15 metre court with each player's pelvis path replayed"></canvas>
+            </a>
+          </figure>
+          <div class="ov-court-bar">
+            <button id="ov-play" class="button" type="button" disabled>Pause</button>
+            <span class="ov-frame">Frame <span id="ov-frame">–</span></span>
+            <span class="ov-progress" aria-hidden="true"><i id="ov-progress"></i></span>
+          </div>
+          <nav class="ov-links" aria-label="Replay tools"><a class="button" href="/assets/team.html">Team</a><a class="button" href="/assets/skeleton.html">Player</a></nav>
+        </section>
       </div>
-    </section>
-
-    <section class="ov-stage ov-collect" id="stage-collect" aria-labelledby="collect-title" aria-busy="true">
-      <div class="ov-stage-head"><h2 id="collect-title">Collect</h2><p class="ov-status" role="status" aria-live="polite">Loading lines…</p></div>
-      <p class="ov-figure"><span class="ov-num" id="ov-lines-done" data-skeleton>0</span><span class="ov-of">of <span id="ov-lines-total">3</span></span></p>
-      <p class="ov-caption">keyframes with lines ready for review</p>
-      <ul class="ov-keyframes" id="ov-keyframes" aria-label="Line records per keyframe"></ul>
-      <nav class="ov-links" aria-label="Collect tools"><a class="button" href="/collect">See the tools</a></nav>
-    </section>
-
-    <section class="ov-stage ov-calibrate" id="stage-calibrate" aria-labelledby="calibrate-title" aria-busy="true">
-      <div class="ov-stage-head"><h2 id="calibrate-title">Calibrate</h2><p class="ov-status" role="status" aria-live="polite">Loading tracking…</p></div>
-      <p class="ov-figure"><span class="ov-num" id="ov-median" data-skeleton>0</span><span class="ov-unit">px</span></p>
-      <p class="ov-caption">median court error on held-out frames</p>
-      <div class="ov-bars" id="ov-bars" aria-hidden="true">
-        <span class="ov-bar-label">Tracked</span><span class="ov-bar"><i id="ov-bar-tracked"></i></span>
-        <span class="ov-bar-label">Static</span><span class="ov-bar"><i id="ov-bar-static"></i></span>
-      </div>
-      <dl class="ov-facts">
-        <div><dt>p90</dt><dd><span id="ov-p90">–</span> px</dd></div>
-        <div><dt>Without tracking</dt><dd><span id="ov-static">–</span> px</dd></div>
-        <div><dt>Frames</dt><dd id="ov-reg-frames">–</dd></div>
-      </dl>
-      <nav class="ov-links" aria-label="Calibrate tools"><a class="button" href="/registration">Tracking</a></nav>
-    </section>
-
-    <section class="ov-stage ov-reconstruct" id="stage-reconstruct" aria-labelledby="reconstruct-title" aria-busy="true">
-      <div class="ov-stage-head"><h2 id="reconstruct-title">Reconstruct</h2><p class="ov-status" role="status" aria-live="polite">Loading players…</p></div>
-      <ul class="ov-found" id="ov-found" aria-label="Players found in 3D per keyframe"></ul>
-      <p class="ov-caption">players found in 3D per keyframe, estimates</p>
-      <nav class="ov-links" aria-label="Reconstruct tools"><a class="button" href="/players3d">3D players</a><a class="button" href="/motion">Motion</a></nav>
-    </section>
-
+    </div>
   </main>
 <footer class="site-footer">
   <p>CourtVision3D is an independent research demonstration. Court positions, 3D poses and heights are model estimates, not measurements.</p>
-  <p>Source footage: <a href="https://www.youtube.com/watch?v=721_GUZ_49o" rel="noopener noreferrer">BME-MAFC vs. Eszterházy SC · CAMUGO Channel 3 (YouTube)</a>. The footage belongs to its rights holders; attribution does not grant a reuse licence or imply endorsement. Images may show identifiable players.</p>
-  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/adobe-fonts/source-sans" rel="noopener noreferrer">Source Sans 3</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
+  <p>Source footage: <a href="https://www.youtube.com/watch?v=721_GUZ_49o" rel="noopener noreferrer">BME-MAFC vs. Eszterházy SC, CAMUGO Channel 3 (YouTube)</a>. The footage belongs to its rights holders; attribution does not grant a reuse licence or imply endorsement. Images may show identifiable players.</p>
+  <p>Built with <a href="https://threejs.org/" rel="noopener noreferrer">three.js</a> (MIT) and <a href="https://github.com/Omnibus-Type/Archivo" rel="noopener noreferrer">Archivo</a> (SIL OFL 1.1). Processing used third-party models (RTMPose, MediaPipe Pose, torchvision Mask R-CNN, MoGe-2); only their outputs are shown. <a href="/NOTICE.txt">Notices</a></p>
   <p>No analytics, cookies or accounts; only the light or dark preference is stored in this browser. GitHub Pages logs visitor IP addresses for security (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noopener noreferrer">details</a>). © 2026 CourtVision3D. Code and data on this site are not licensed for reuse.</p>
 </footer>
 </body></html>

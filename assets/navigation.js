@@ -61,7 +61,7 @@ export function updateNavigation(frame) {
   links.forEach((link, i) => {
     link.href = hrefs[i];
     link.lastElementChild.textContent = notes[i];
-    link.title = i===0 && frame==null ? 'Choose a source and frame' : pages[i][1]+' · '+notes[i];
+    link.title = i===0 && frame==null ? 'Choose a source and frame' : pages[i][1]+': '+notes[i];
   });
 }
 const params = new URLSearchParams(location.search);
@@ -160,15 +160,3 @@ document.addEventListener('keydown', e => {
     menu.focus();
   }
 });
-
-// ---------- Entrance: one staggered settle per page, then nothing moves by itself ----------
-const main = document.querySelector('main');
-if (main) {
-  let i = 0;
-  for (const el of main.children) {
-    if (el.matches('script, style, template, dialog')) continue;
-    el.classList.add('reveal');
-    el.style.setProperty('--i', i++);
-  }
-  main.querySelectorAll('[data-reveal]').forEach((el, j) => { el.classList.add('reveal'); el.style.setProperty('--i', j + 1); });
-}

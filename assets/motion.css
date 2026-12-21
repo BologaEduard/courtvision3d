@@ -45,7 +45,7 @@ small span {margin-left:14px;font-weight:600;color:#ffe241} small span+span {col
 #trackError {margin:12px 0;color:var(--warn)}
 
 #details {padding:11px 14px;margin:12px 0 18px;border-radius:var(--r-m);background:var(--surface-sunk);
-  border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--accent);color:var(--ink)}
+  border:1px solid var(--line);color:var(--ink)}
 #jumps h2 {font-size:16px;margin:0 0 8px}
 #jumps>div {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0;font-size:15px;color:var(--ink)}
 #jumps .button {padding:6px 10px;min-height:34px;font-variant-numeric:tabular-nums}

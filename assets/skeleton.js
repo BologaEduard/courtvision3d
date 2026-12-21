@@ -23,8 +23,8 @@ function setTeam(value){
   body.color.set(palettes[value][0]);
   outline.color.set(palettes[value][1]);
   for(const id of Object.keys(palettes))$(id).setAttribute('aria-pressed',String(id===value));
-  $('identity').textContent=(data.team==='black'?'Black':'White')+' team · #'+data.jersey+
-    (value===data.team?'':' · Colour preview');
+  $('identity').textContent=(data.team==='black'?'Black':'White')+' team, #'+data.jersey+
+    (value===data.team?'':', colour preview');
   $('status').hidden=value===data.team;
   $('status').textContent='Preview only. The original team assignment is unchanged.';
 }
@@ -104,7 +104,7 @@ function draw(){
       ctx.lineWidth=2;ctx.strokeStyle=rim;ctx.stroke();
     });
   }
-  $('stamp').textContent='Frame '+row.frame+' / 697  ·  '+(row.frame/data.fps).toFixed(3)+' s';
+  $('stamp').textContent='Frame '+row.frame+' / 697, '+(row.frame/data.fps).toFixed(3)+' s';
   $('scrub').value=row.frame;
   $('scrub').setAttribute('aria-valuetext','Frame '+row.frame);
   $('back').href='/motion?frame_id='+row.frame;

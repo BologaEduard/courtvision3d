@@ -41,7 +41,7 @@ body #p3-workspace .p3-views .button[aria-pressed="true"], .p3-frames .button[ar
 #p3-rows tr > * { transition: background-color var(--t-hover) ease, box-shadow var(--t-ui) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { #p3-rows tr:hover > * { background: var(--accent-soft); } }
 #p3-rows tr[aria-selected="true"] > * { background: color-mix(in srgb, var(--accent) 24%, transparent); }
-#p3-rows tr[aria-selected="true"] > th { box-shadow: inset 3px 0 0 var(--accent); }
+#p3-rows tr[aria-selected="true"] > th { color: var(--accent-ink); }
 #p3-rows th { padding-left: 10px; }
 #p3-table thead th:first-child { padding-left: 10px; }
 #p3-rows tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

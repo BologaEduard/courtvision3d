@@ -1,5 +1,6 @@
-// Overview: real project state per workflow stage, and a live top view of the team replay.
+// Overview: a basketball dial selects a workflow stage; each stage shows real project state.
 import './navigation.js';
+import { createDial } from './home-dial.js';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,18 +17,10 @@ async function getJSON(url) {
   return response.json();
 }
 
-// Numbers count up once, quickly, and land on the exact value.
-function countUp(el, value, format = fmt.int) {
+// Numbers are written once, as they are: no count-up.
+function setNum(el, value, format = fmt.int) {
   el.dataset.value = format(value);
-  if (reduced.matches || !(value > 0)) { el.textContent = format(value); return; }
-  const start = performance.now(), duration = 820;
-  const step = now => {
-    const k = Math.min(1, (now - start) / duration);
-    el.textContent = k < 1 ? format(value * (1 - Math.pow(1 - k, 4))) : format(value);
-    if (k < 1) requestAnimationFrame(step);
-  };
-  el.textContent = format(0);
-  requestAnimationFrame(step);
+  el.textContent = format(value);
 }
 
 // Each stage loads on its own; one failing endpoint never blanks the others.
@@ -66,8 +59,8 @@ async function load(region, message, failure, task) {
 const loadSources = () => load($('ov-sources'), 'Loading sources…', 'Sources could not be loaded.', async () => {
   const {sequences} = await getJSON('/api/sources');
   const frames = sequences.reduce((sum, s) => sum + (s.frame_count ?? s.frames.length), 0);
-  countUp($('ov-sequences'), sequences.length);
-  countUp($('ov-frames'), frames);
+  setNum($('ov-sequences'), sequences.length);
+  setNum($('ov-frames'), frames);
 });
 
 // ---------- Collect: line records of the three keyframes ----------
@@ -93,23 +86,23 @@ const loadLines = () => load($('stage-collect'), 'Loading lines…', 'Line recor
     list.append(li);
   });
   $('ov-lines-total').textContent = String(KEYFRAMES.length);
-  countUp($('ov-lines-done'), ready);
+  setNum($('ov-lines-done'), ready);
+  $('ov-dial-collect').textContent = `${ready} of ${KEYFRAMES.length} keyframes`;
 });
 
 // ---------- Calibrate: held-out tracking error ----------
 const loadRegistration = () => load($('stage-calibrate'), 'Loading tracking…', 'Tracking results could not be loaded.', async () => {
   const reg = await getJSON('/api/registration/state');
   const test = reg.evaluation.test, still = reg.evaluation.static;
-  countUp($('ov-median'), test.median, fmt.px);
+  setNum($('ov-median'), test.median, fmt.px);
   $('ov-p90').textContent = fmt.px(test.p90);
   $('ov-static').textContent = still ? fmt.px(still.median) : '–';
   const ids = reg.frames.map(f => f.frame_id);
   $('ov-reg-frames').textContent = `${ids.length}, ${Math.min(...ids)}–${Math.max(...ids)}`;
   const scale = still ? Math.max(still.median, test.median) : test.median;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    $('ov-bar-tracked').style.transform = `scaleX(${Math.max(test.median / scale, .012)})`;
-    $('ov-bar-static').style.transform = `scaleX(${still ? still.median / scale : 0})`;
-  }));
+  $('ov-bar-tracked').style.transform = `scaleX(${Math.max(test.median / scale, .012)})`;
+  $('ov-bar-static').style.transform = `scaleX(${still ? still.median / scale : 0})`;
+  $('ov-dial-calibrate').textContent = `${fmt.px(test.median)} px median`;
 });
 
 // ---------- Reconstruct: players found per keyframe ----------
@@ -125,13 +118,12 @@ const loadPlayers = () => load($('stage-reconstruct'), 'Loading players…', '3D
     const bars = frame.players.map(p => `<i data-scale="${Math.min(1, (p.height_m ?? 0) / 2.2).toFixed(3)}"></i>`).join('');
     li.innerHTML = `<span class="ov-num"></span><span class="found-bars" aria-hidden="true">${bars}</span><span class="found-frame">Frame ${frame.frame_id}</span>`;
     list.append(li);
-    countUp(li.querySelector('.ov-num'), frame.players.length);
+    setNum(li.querySelector('.ov-num'), frame.players.length);
   }
-  requestAnimationFrame(() => requestAnimationFrame(() => list.querySelectorAll('.found-bars i')
-    .forEach(bar => {
-      bar.style.transitionDelay = [...bar.parentNode.children].indexOf(bar) * 30 + 'ms';
-      bar.style.transform = `scaleY(${bar.dataset.scale})`;
-    })));
+  list.querySelectorAll('.found-bars i').forEach(bar => { bar.style.transform = `scaleY(${bar.dataset.scale})`; });
+  const counts = scenes.frames.map(f => f.players.length);
+  const low = Math.min(...counts), high = Math.max(...counts);
+  $('ov-dial-reconstruct').textContent = `${low === high ? high : low + '–' + high} players`;
 });
 
 // ---------- Replay: live top view of every pelvis path ----------
@@ -272,28 +264,59 @@ const loadTeam = () => load($('stage-replay'), 'Loading the team…', 'The team 
   }));
   team = data;
   const black = data.players.filter(p => p.team === 'black').length;
-  countUp($('ov-players'), data.players.length);
-  countUp($('ov-black'), black);
-  countUp($('ov-white'), data.players.filter(p => p.team === 'white').length);
+  setNum($('ov-players'), data.players.length);
+  setNum($('ov-black'), black);
+  setNum($('ov-white'), data.players.filter(p => p.team === 'white').length);
+  $('ov-dial-replay').textContent = `${data.players.length} players, ${frameIds.length} frames`;
   playButton.disabled = false;
   // Reduced motion: no autoplay, the final positions with full paths.
   t = reduced.matches ? frameIds.length - 1 : 0;
   draw();
-  setPlaying(!reduced.matches);
+  setPlaying(!reduced.matches && shown === 3);
 });
 
 new ResizeObserver(resize).observe(canvas);
 addEventListener('cv3d-theme', () => { readColours(); draw(); });
 reduced.addEventListener('change', e => { if (e.matches) { setPlaying(false); t = frameIds.length - 1; draw(); } });
 
-// ---------- Pointer light on the stages ----------
-if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  document.querySelectorAll('.ov-stage').forEach(stage => stage.addEventListener('pointermove', e => {
-    const r = stage.getBoundingClientRect();
-    stage.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    stage.style.setProperty('--my', (e.clientY - r.top) + 'px');
-  }));
+// ---------- Stage selection: the dial in front decides which panel is shown ----------
+const STAGE_IDS = ['stage-collect', 'stage-calibrate', 'stage-reconstruct', 'stage-replay'];
+const tabs = [...document.querySelectorAll('#ov-dial [role="tab"]')];
+const stagebox = $('ov-stagebox');
+let shown = -1;
+function showStage(i) {
+  if (i === shown) return;
+  shown = i;
+  tabs.forEach((tab, k) => {
+    tab.setAttribute('aria-selected', String(k === i));
+    tab.tabIndex = k === i ? 0 : -1;
+  });
+  STAGE_IDS.forEach((id, k) => { $(id).hidden = k !== i; });
+  if (i === 3 && team) { resize(); setPlaying(!reduced.matches); } else if (i !== 3) setPlaying(false);
 }
+const column = document.querySelector('.ov-column');
+const dial = createDial({
+  box: stagebox, canvas: $('ov-ball'), tabs,
+  region() {
+    const box = stagebox.getBoundingClientRect();
+    if (getComputedStyle(stagebox).position !== 'fixed') return {left: 0, top: 0, width: box.width, height: box.height};
+    const header = document.querySelector('header.topbar').getBoundingClientRect();
+    const left = column.getBoundingClientRect().right + 24, top = Math.max(0, header.bottom);
+    return {left, top, width: Math.max(320, box.width - left), height: box.height - top};
+  },
+  onSettle: showStage,
+});
+if (!dial) stagebox.classList.add('static');
+tabs.forEach((tab, i) => tab.addEventListener('click', () => dial ? dial.select(i) : showStage(i)));
+$('ov-dial').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  e.preventDefault();
+  const dir = e.key === 'ArrowRight' ? 1 : -1;
+  const next = dial ? dial.step(dir) : (shown + dir + 4) % 4;
+  if (!dial) showStage(next);
+  tabs[next].focus();
+});
+showStage(0);
 
 readColours();
 resize();

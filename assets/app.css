@@ -1,48 +1,60 @@
+/* Archivo (OFL), variable in weight and width: text sits slightly condensed, headings slightly wide. */
 @font-face {
-  font-family: "Source Sans 3";
-  src: url("./fonts/SourceSans3VF-Upright.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 200 900;
-  font-display: swap;
+  font-family: "Archivo";
+  src: url("./fonts/ArchivoVF-latin.woff2") format("woff2");
+  font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("./fonts/ArchivoVF-latin-ext.woff2") format("woff2");
+  font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* ---------- Tokens ---------- */
+/* ---------- Tokens ----------
+   Light: gold cream. Dark: navy, with gold kept for the few things that matter. */
 :root {
-  font-family: "Source Sans 3", sans-serif;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-stretch: 96%;
   font-size: 16px;
   line-height: 1.5;
   font-synthesis: none;
+  font-kerning: normal;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   color-scheme: light;
 
-  --bg: #ebe5dc;
-  --surface: rgb(255 252 247 / .74);
-  --surface-2: rgb(255 252 247 / .94);
-  --surface-sunk: #f6f1ea;
-  --glass: rgb(250 246 240 / .62);
-  --stage: #24201c;
-  --scene-bg: #e6dfd4;
-  --ink: #2b241e;
-  --muted: #6b6054;
-  --faint: #a39686;
-  --line: rgb(70 52 34 / .12);
-  --line-strong: rgb(70 52 34 / .26);
-  --accent: #d99a2b;
-  --accent-ink: #875511;
-  --accent-soft: rgb(217 154 43 / .16);
-  --action: #2b241e;
-  --action-ink: #f8f2e9;
-  --ok: #357048;
-  --warn: #99591a;
+  --bg: #f6efe2;
+  --surface: rgb(255 251 243 / .8);
+  --surface-2: rgb(255 252 246 / .96);
+  --surface-sunk: #f2e9d8;
+  --glass: rgb(250 244 232 / .72);
+  --stage: #13233a;
+  --scene-bg: #efe5d1;
+  --ink: #14243a;
+  --muted: #5e594d;
+  --faint: #9b917c;
+  --line: rgb(20 36 58 / .12);
+  --line-strong: rgb(20 36 58 / .24);
+  --accent: #c39234;
+  --accent-ink: #855f15;
+  --accent-soft: rgb(195 146 52 / .16);
+  --action: #14243a;
+  --action-ink: #f8f1e2;
+  --ok: #2f6b45;
+  --warn: #93601a;
   --danger: #a3372b;
   --danger-soft: rgb(163 55 43 / .09);
-  --focus: #c2701a;
-  --backdrop-opacity: .34;
-  --shadow-1: 0 1px 2px rgb(60 40 20 / .06), 0 10px 28px -16px rgb(60 40 20 / .28);
-  --shadow-2: 0 2px 6px rgb(60 40 20 / .08), 0 24px 48px -24px rgb(60 40 20 / .36);
+  --focus: #a77a20;
+  --bg-a: #fbf7ee; --bg-b: #f4e9d3; --bg-c: #ecdcb8; --bg-gold: rgb(214 170 82 / .26);
+  --shadow-1: 0 1px 2px rgb(20 36 58 / .05), 0 10px 28px -16px rgb(20 36 58 / .22);
+  --shadow-2: 0 2px 6px rgb(20 36 58 / .07), 0 24px 48px -24px rgb(20 36 58 / .3);
 
   --r-s: 6px;
   --r-m: 10px;
-  --r-l: 16px;
+  --r-l: 14px;
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --t-press: 140ms;
@@ -56,29 +68,29 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #171411;
-  --surface: rgb(40 35 30 / .74);
-  --surface-2: rgb(46 40 34 / .95);
-  --surface-sunk: #201c18;
-  --glass: rgb(28 24 21 / .58);
-  --stage: #0e0c0a;
-  --scene-bg: #1e1a16;
-  --ink: #f1e9de;
-  --muted: #b5a794;
-  --faint: #7a6e60;
-  --line: rgb(241 233 222 / .1);
-  --line-strong: rgb(241 233 222 / .22);
-  --accent: #efb24a;
-  --accent-ink: #f2bf63;
-  --accent-soft: rgb(239 178 74 / .15);
-  --action: #f1e9de;
-  --action-ink: #1b1713;
+  --bg: #0a1729;
+  --surface: rgb(16 33 58 / .74);
+  --surface-2: rgb(19 39 68 / .96);
+  --surface-sunk: #0d1c32;
+  --glass: rgb(10 23 41 / .62);
+  --stage: #050d18;
+  --scene-bg: #0e1f37;
+  --ink: #eef1f5;
+  --muted: #a0adbf;
+  --faint: #66768c;
+  --line: rgb(238 241 245 / .1);
+  --line-strong: rgb(238 241 245 / .22);
+  --accent: #d6ae5c;
+  --accent-ink: #e3bf72;
+  --accent-soft: rgb(214 174 92 / .14);
+  --action: #eef1f5;
+  --action-ink: #0a1729;
   --ok: #7cc492;
   --warn: #e4a75e;
   --danger: #f08d80;
   --danger-soft: rgb(240 141 128 / .12);
-  --focus: #efb24a;
-  --backdrop-opacity: .2;
+  --focus: #d6ae5c;
+  --bg-a: #0c1b31; --bg-b: #0a1729; --bg-c: #071120; --bg-gold: rgb(214 174 92 / .07);
   --shadow-1: 0 1px 2px rgb(0 0 0 / .3), 0 12px 30px -16px rgb(0 0 0 / .6);
   --shadow-2: 0 2px 8px rgb(0 0 0 / .35), 0 28px 56px -24px rgb(0 0 0 / .7);
 }
@@ -86,19 +98,17 @@
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); }
-/* The blurred match frame behind every page: the frosted-glass motif. */
+/* One gradient field behind every page. It drifts slowly on the compositor and never sits above content. */
 body::before {
-  content: ""; position: fixed; inset: -60px; z-index: -1; pointer-events: none;
-  background: var(--backdrop-image, url("/data/frames/676.jpg")) center / cover no-repeat;
-  filter: blur(46px) saturate(.7);
-  opacity: var(--backdrop-opacity);
-  transition: opacity var(--t-ui) ease;
+  content: ""; position: fixed; inset: -12%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 82% 8%, var(--bg-gold), transparent 70%),
+    radial-gradient(70% 60% at 6% 96%, color-mix(in srgb, var(--bg-c) 70%, transparent), transparent 72%),
+    linear-gradient(158deg, var(--bg-a) 0%, var(--bg-b) 52%, var(--bg-c) 100%);
+  animation: cv-drift 48s var(--ease-in-out) infinite alternate;
+  will-change: transform;
 }
-body::after {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, transparent 0, var(--bg) 92%);
-  opacity: .55;
-}
+@keyframes cv-drift { to { transform: translate3d(-4%, 3%, 0) scale(1.06); } }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button, a, input, select, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -109,9 +119,11 @@ a { color: var(--accent-ink); text-underline-offset: 3px; text-decoration-thickn
 a:hover { text-decoration-color: currentColor; }
 [hidden] { display: none !important; }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: 28px; font-weight: 600; line-height: 34px; letter-spacing: -.022em; }
-h2 { font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: -.005em; }
+h1, h2 { font-stretch: 103%; text-wrap: balance; }
+h1 { font-size: 28px; font-weight: 600; line-height: 34px; letter-spacing: -.026em; }
+h2 { font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
 h3 { font-size: 14px; font-weight: 600; }
+p { text-wrap: pretty; }
 ::selection { background: var(--accent-soft); }
 
 /* ---------- Motion ---------- */
@@ -119,9 +131,6 @@ h3 { font-size: 14px; font-weight: 600; }
 @keyframes cv-fade { from { opacity: 0; } }
 @keyframes cv-drop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
 @keyframes cv-pop { from { opacity: 0; transform: scale(.96); } }
-.reveal { animation: cv-rise var(--t-reveal) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 9) * 55ms); }
-/* Anything holding a precision canvas only fades: no movement under the cursor. */
-.reveal:has(canvas) { animation-name: cv-fade; }
 [data-state], [data-complete] { transition: color var(--t-ui) ease; }
 
 /* ---------- Layout ---------- */
@@ -271,7 +280,7 @@ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-act
 /* Rows are rebuilt on every edit and follow the arrow keys, so the current row changes instantly. */
 .point-row { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 0; padding: 8px 10px; min-height: 36px; background: transparent; text-align: left; color: var(--ink); font-size: 14px; }
 @media (hover: hover) and (pointer: fine) { .point-row:hover:not(:disabled):not([aria-current]) { background: color-mix(in srgb, var(--accent-soft) 60%, transparent); } }
-.point-row[aria-current="step"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 3px 0 0 var(--accent); }
+.point-row[aria-current="step"] { background: var(--accent-soft); color: var(--accent-ink); }
 .point-name { font-weight: 600; width: 34px; flex-shrink: 0; }
 .point-state { color: var(--muted); font-variant-numeric: tabular-nums; }
 .point-row[data-status="marked"] .point-state { color: var(--ok); }
@@ -346,6 +355,7 @@ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-act
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
-  .reveal, details[open] > :not(summary), .error-banner, #save-status::before { animation-name: cv-fade !important; animation-duration: 160ms !important; }
+  details[open] > :not(summary), .error-banner, #save-status::before { animation-name: cv-fade !important; animation-duration: 160ms !important; }
+  body::before { animation: none; }
   .button:active, button:active { transform: none !important; }
 }

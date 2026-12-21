@@ -100,7 +100,7 @@ export function drawPath(index,ctx,colors){
     const foot=row[side];
     const state=foot.review==='grounded'?'reviewed contact':foot.review==='raised'?'reviewed raised':
       foot.visibility<.5?'low visibility':foot.automatic?'possible contact':'unconfirmed';
-    el(side+'Foot').textContent=(j?'Right foot · ':'Left foot · ')+state;
+    el(side+'Foot').textContent=(j?'Right foot: ':'Left foot: ')+state;
     if(!el('shoes').checked)continue;
     ctx.save();
     const [a,b]=[foot.heel,foot.forefoot].map(q=>q.map(v=>2*v+1));

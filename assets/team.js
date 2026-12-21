@@ -28,7 +28,7 @@ addEventListener('cv3d-theme', () => { well = null; });
 const world = p => new T.Vector3(p[0], 15-p[1], p[2]);
 
 function label(p) {
-  return (p.team === 'black' ? 'Black' : 'White')+' · '+(p.jersey ? '#'+p.jersey : 'track '+p.track);
+  return (p.team === 'black' ? 'Black' : 'White')+' '+(p.jersey ? '#'+p.jersey : 'track '+p.track);
 }
 
 function build() {
@@ -160,7 +160,7 @@ function draw() {
   render();
   overlay();
   const frame = data.frames[index], p = players.find(q => q.identity === selected);
-  $('stamp').textContent = 'Frame '+frame+' / 697  ·  '+(frame/data.fps).toFixed(3)+' s';
+  $('stamp').textContent = 'Frame '+frame+' / 697, '+(frame/data.fps).toFixed(3)+' s';
   $('scrub').value = frame; $('scrub').setAttribute('aria-valuetext', 'Frame '+frame);
   $('back').href = '/motion?frame_id='+frame;
   $('single').href = 'skeleton.html?frame_id='+frame;
@@ -173,7 +173,7 @@ function draw() {
     b.classList.toggle('faded', q.frames[index].status === 'no_detection');
     b.hidden = !visible(q);
   }
-  $('status').textContent = p ? label(p)+' · size factor '+data.size_factor[p.identity].toFixed(2)+'. '+statusText[p.frames[index].status] : '';
+  $('status').textContent = p ? label(p)+', size factor '+data.size_factor[p.identity].toFixed(2)+'. '+statusText[p.frames[index].status] : '';
 }
 
 function pause() {
@@ -218,7 +218,7 @@ async function start() {
   index = Math.max(0, data.frames.indexOf(Number(params.get('frame_id'))));
   if (players.some(p => p.identity === params.get('player'))) selected = params.get('player');
   const black = players.filter(p => p.team === 'black').length;
-  $('identity').textContent = players.length+' players · '+black+' black, '+(players.length-black)+' white';
+  $('identity').textContent = players.length+' players: '+black+' black, '+(players.length-black)+' white';
   for (const p of [...players].sort((a, b) => a.team.localeCompare(b.team) || a.track-b.track)) {
     const b = document.createElement('button');
     b.textContent = p.jersey ? '#'+p.jersey : 'Track '+p.track;

@@ -33,7 +33,7 @@ function draw(i){
   });
   drawPath(i,ctx,colors);
   $('scrub').value=r.frame;
-  $('frame').textContent='Frame '+r.frame+' / 697 · '+r.time.toFixed(3)+' s';
+  $('frame').textContent='Frame '+r.frame+' / 697, '+r.time.toFixed(3)+' s';
   $('prev').disabled=i===0;$('next').disabled=i===data.frames.length-1;
   const messages=[];
   if(mark)messages.push(mark.joint.replace('_',' ')+' (manual mark)');
@@ -44,7 +44,7 @@ function draw(i){
       t==='motion'?'motion gap '+r.gap[j].toFixed(2)+' px':'flow uncertain');
     messages.push(key.replace('_',' ')+' ('+notes.join(', ')+')');
   }
-  $('details').textContent=messages.length?'Check '+messages.join(' · '):'No warning on this frame.';
+  $('details').textContent=messages.length?'Check '+messages.join('; '):'No warning on this frame.';
   for(const b of document.querySelectorAll('[data-frame]'))b.setAttribute('aria-pressed',String(Number(b.dataset.frame)===r.frame));
   if(!playing)updateNavigation(r.frame);
 }
