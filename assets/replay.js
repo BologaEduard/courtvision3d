@@ -1,12 +1,13 @@
 import * as T from './vendor/three/three.module.js';
 import {court, themeScene, cssColor} from './court-scene.js';
 import {updateNavigation} from './navigation.js';
+import {createTimeline} from './timeline.js';
 
 // Replay: the nine fitted players, with #16 (T34) taken from the fit with hand-checked foot contacts, in an
 // All players view (camera frame) or a Focus view (one player's crop, 3D follows them).
 // Court data is left-handed (x right, y towards the camera, z up). The Three.js scene,
 // like court-scene.js and player.js, is right-handed: world = (x, 15 - y, z).
-const W = 960, H = 540, LAST = 54, CROP = 672, REVIEWED = 'T34';
+const W = 960, H = 540, CROP = 672, REVIEWED = 'T34';
 const REVIEW_FRAMES = [643, 657, 676, 684, 687, 697];
 const $ = id => document.getElementById(id);
 const canvas = $('orbit'), ctx = $('source').getContext('2d');
@@ -24,7 +25,7 @@ const statusText = {
 };
 const up = new T.Vector3(0, 1, 0), frames = [];
 const atlas = new Image();
-let data, reviewed, crop = null, view = 'team', renderer, index = 0, playing = false, last, elapsed = 0, raf;
+let data, reviewed, crop = null, view = 'team', renderer, index = 0, timeline;
 let yaw = -1.25, pitch = .62, zoom = 1, preset = 'reset', drag, selected = 'T34', show = 'all';
 const players = [];
 let well = null;
@@ -229,14 +230,11 @@ function draw() {
   render();
   overlay();
   const frame = data.frames[index], p = players.find(q => q.identity === selected);
-  $('stamp').textContent = 'Frame '+frame+' / 697, '+(frame/data.fps).toFixed(3)+' s';
-  $('scrub').value = frame; $('scrub').setAttribute('aria-valuetext', 'Frame '+frame);
   $('motion-link').href = '/motion?frame_id='+frame;
   $('examples').hidden = !(view === 'focus' && p?.reviewed);
   for (const b of $('examples').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.textContent === frame));
   for (const id of ['reset', 'side', 'top', 'match']) $(id).setAttribute('aria-pressed', String(id === preset));
   for (const id of ['all', 'black', 'white']) $(id).setAttribute('aria-pressed', String(id === show));
-  $('prev').disabled = index === 0; $('next').disabled = index === LAST;
   for (const b of $('roster').querySelectorAll('button')) {
     const q = players.find(r => r.identity === b.dataset.id);
     b.setAttribute('aria-pressed', String(q.identity === selected));
@@ -247,24 +245,14 @@ function draw() {
     : label(p)+', size factor '+data.size_factor[p.identity].toFixed(2)+'. '+statusText[p.frames[index].status];
 }
 
-function pause() {
-  cancelAnimationFrame(raf); playing = false; $('play').textContent = 'Play'; elapsed = 0;
-  const frame = data.frames[index];
+// Playback stopped or a frame chosen: the address and the menu links follow it.
+function settle(frame) {
   updateNavigation(frame);
   const query = '?frame_id='+frame+'&player='+selected+'&view='+view;
   if (location.search !== query) history.replaceState(null, '', query);
 }
-function seek(i) { index = Math.max(0, Math.min(LAST, i)); pause(); draw(); }
-function tick(now) {
-  if (!playing) return;
-  elapsed += (now-last)*data.fps*Number($('speed').value)/1000; last = now;
-  if (elapsed >= 1) {
-    const target = index+Math.floor(elapsed);
-    if (target > LAST && !$('loop').checked) { seek(LAST); return; }
-    index = target%(LAST+1); elapsed %= 1; draw();
-  }
-  raf = requestAnimationFrame(tick);
-}
+const pause = () => timeline.pause();
+const seek = i => timeline.seek(i);
 function rotate(dx, dy) {
   if (preset === 'match') preset = null;
   preset = null; yaw += dx; pitch = T.MathUtils.clamp(pitch+dy, .06, 1.5); draw();
@@ -310,6 +298,8 @@ async function start() {
   const params = new URLSearchParams(location.search);
   index = Math.max(0, data.frames.indexOf(Number(params.get('frame_id'))));
   if (players.some(p => p.identity === params.get('player'))) selected = params.get('player');
+  timeline = createTimeline({frames: data.frames, fps: data.fps, start: index, onSettle: settle,
+    onFrame: i => { index = i; draw(); }, ignoreKeys: target => target === canvas});
   for (const f of REVIEW_FRAMES) {
     const b = document.createElement('button');
     b.textContent = f; b.className = 'button'; b.onclick = () => seek(data.frames.indexOf(f));
@@ -327,14 +317,6 @@ async function start() {
     $('roster').append(b);
   }
   updateNavigation(data.frames[index]);
-  $('scrub').oninput = e => seek(+e.target.value-data.frames[0]);
-  $('prev').onclick = () => seek(index-1); $('next').onclick = () => seek(index+1);
-  $('play').onclick = () => {
-    if (playing) { pause(); return; }
-    if (index === LAST && !$('loop').checked) { index = 0; draw(); }
-    playing = true; $('play').textContent = 'Pause'; last = performance.now(); raf = requestAnimationFrame(tick);
-  };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   $('overlay').onchange = $('follow').onchange = draw;
   for (const [id, angles] of Object.entries({reset: [-1.25, .62], side: [-Math.PI/2, .2], top: [-Math.PI/2, Math.PI/2-.001]})) {
     $(id).onclick = () => { preset = id; [yaw, pitch] = angles; zoom = 1; draw(); };
@@ -371,15 +353,31 @@ async function start() {
     if (preset === 'match') preset = null;
     zoom = T.MathUtils.clamp(zoom*factor, .3, 1.9); draw();
   }
+  // Snapshot: the camera frame and the 3D view side by side, both 540 px high. The WebGL view is drawn
+  // again just before it is copied, because its buffer is not kept between frames. Playback stops first,
+  // so the file name matches the picture.
+  $('snapshot').onclick = () => {
+    pause();
+    const frame = data.frames[index];
+    const parts = [$('source'), canvas].map(c => [c, Math.round(c.width*H/c.height)]);
+    const out = document.createElement('canvas');
+    out.width = parts.reduce((s, [, w]) => s+w, 0); out.height = H;
+    const g = out.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    render();
+    let x = 0;
+    for (const [c, w] of parts) { g.drawImage(c, x, 0, w, H); x += w; }
+    out.toBlob(blob => {
+      if (!blob) return;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob); link.download = 'courtvision3d-frame-'+frame+'.png'; link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }, 'image/png');
+  };
   $('closer').onclick = () => scale(.85);
   $('farther').onclick = () => scale(1/.85);
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && $('study').classList.contains('expanded')) { $('expand').click(); return; }
-    if (e.ctrlKey || e.altKey || e.metaKey || e.target.matches('select,textarea,input[type=checkbox]')) return;
-    if (e.code === 'Space' && !e.target.matches('button,a')) { e.preventDefault(); if (!e.repeat) $('play').click(); }
-    if (e.target !== canvas && e.target !== $('scrub') && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
-      e.preventDefault(); seek(index+(e.key === 'ArrowRight' ? 1 : -1));
-    }
+    if (e.key === 'Escape' && $('study').classList.contains('expanded')) $('expand').click();
   });
   $('source').onclick = e => {
     if (view === 'focus') return;

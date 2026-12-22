@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><script src="/assets/theme-init.js"></script><script src="/assets/static-api.js"></script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player motion – CourtVision3D</title><link rel="icon" href="/assets/court.svg">
 <link rel="stylesheet" href="/assets/app.css"><link rel="stylesheet" href="/assets/navigation.css">
-<link rel="stylesheet" href="/assets/player.css"><link rel="stylesheet" href="/assets/motion.css">
+<link rel="stylesheet" href="/assets/player.css"><link rel="stylesheet" href="/assets/motion.css"><link rel="stylesheet" href="/assets/timeline.css">
 <script type="module" src="/assets/motion.js"></script><link rel="stylesheet" href="/assets/showcase.css"></head><body>
 <header class="topbar"><a class="brand" href="/">CourtVision3D</a>
 <button class="menu-button" aria-expanded="false" aria-controls="tools" type="button">Menu</button>
@@ -19,11 +19,13 @@
 <section id="courtPanel" hidden><h2>Estimated court position</h2>
 <canvas id="courtPath" width="720" height="720" aria-label="Court location and enlarged path in metres"></canvas></section>
 </div>
+<div class="timeline">
 <input type="range" min="643" max="697" value="643" id="scrub" aria-label="Frame">
-<div class="controls"><div><button class="button primary" id="play">Play</button>
-<button class="button" id="prev" aria-label="Previous frame">−1</button><button class="button" id="next" aria-label="Next frame">+1</button>
-<select class="button" id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select></div>
-<output id="frame"></output><label><input id="rings" type="checkbox" checked> Highlight warnings</label></div>
+<div id="markers" class="timeline-markers" aria-hidden="true"></div>
+<div class="controls"><div class="row"><button class="button" id="prev" aria-label="Previous frame" title="Previous frame (left arrow)">−1</button><button class="button primary" id="play" title="Play or pause (space)">Play</button><button class="button" id="next" aria-label="Next frame" title="Next frame (right arrow)">+1</button>
+<select class="button" id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option><option value="2">2×</option></select>
+<label><input type="checkbox" id="loop" checked> Loop</label></div>
+<output id="stamp" aria-live="off"></output><label><input id="rings" type="checkbox" checked> Highlight warnings</label></div></div>
 <section id="footPanel" hidden>
 <div class="trackbar"><strong id="positionSource"></strong><output id="positionXY"></output>
 <label><input id="shoes" type="checkbox" checked> Show heel and forefoot</label>

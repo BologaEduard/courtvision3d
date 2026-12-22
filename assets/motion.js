@@ -1,10 +1,11 @@
 import {updateNavigation} from './navigation.js';
 import {loadPath,drawPath} from './motion-path.js';
+import {createTimeline} from './timeline.js';
 const $=id=>document.getElementById(id);
 const source=$('source').getContext('2d'),ctx=$('pose').getContext('2d');
 const atlas=new Image(),colors=['#ffe241','#47e7fe'];
 const marks=new Map();
-let data,index=0,playing=false,base=0,start=0,raf;
+let data,index=0,timeline;
 function draw(i){
   index=i;
   const r=data.frames[i];
@@ -32,9 +33,7 @@ function draw(i){
     }
   });
   drawPath(i,ctx,colors);
-  $('scrub').value=r.frame;
-  $('frame').textContent='Frame '+r.frame+' / 697, '+r.time.toFixed(3)+' s';
-  $('prev').disabled=i===0;$('next').disabled=i===data.frames.length-1;
+  window.dispatchEvent(new CustomEvent('cv3d-motion-frame',{detail:r.frame}));
   const messages=[];
   if(mark)messages.push(mark.joint.replace('_',' ')+' (manual mark)');
   for(const [key,reasons] of Object.entries(r.flags)){
@@ -45,19 +44,15 @@ function draw(i){
     messages.push(key.replace('_',' ')+' ('+notes.join(', ')+')');
   }
   $('details').textContent=messages.length?'Check '+messages.join('; '):'No warning on this frame.';
-  for(const b of document.querySelectorAll('[data-frame]'))b.setAttribute('aria-pressed',String(Number(b.dataset.frame)===r.frame));
-  if(!playing)updateNavigation(r.frame);
+  for(const b of document.querySelectorAll('button[data-frame]'))b.setAttribute('aria-pressed',String(Number(b.dataset.frame)===r.frame));
 }
-function pause(){
-  cancelAnimationFrame(raf);playing=false;$('play').textContent='Play';
-  updateNavigation(data.frames[index].frame);
+// Playback stopped or a frame chosen: the address and the menu links follow it.
+function settle(frame){
+  updateNavigation(frame);
+  const query='?frame_id='+frame+($('reviewed').checked?'&reviewed=1':'');
+  if(location.search!==query)history.replaceState(null,'',query);
 }
-function seek(i){pause();draw(Math.max(0,Math.min(data.frames.length-1,i)))}
-function tick(t){
-  const n=(base+Math.floor(Math.max(0,t-start)*data.fps*Number($('speed').value)/1000))%data.frames.length;
-  if(n!==index)draw(n);
-  raf=requestAnimationFrame(tick);
-}
+const pause=()=>timeline.pause(),seek=i=>timeline.seek(i);
 async function load(){
   const response=await fetch('/api/motion/preview.json');
   if(!response.ok)throw Error();
@@ -72,15 +67,7 @@ async function load(){
       b.dataset.frame=r.frame;b.onclick=()=>seek(i);$(reason).append(b);
     }
   }
-  $('play').onclick=()=>{
-    if(playing)return pause();
-    playing=true;base=index;start=performance.now();$('play').textContent='Pause';raf=requestAnimationFrame(tick);
-  };
-  $('speed').onchange=()=>{base=index;start=performance.now()};
-  $('scrub').oninput=e=>seek(Number(e.target.value)-643);
-  $('prev').onclick=()=>seek(index-1);$('next').onclick=()=>seek(index+1);
   $('rings').onchange=()=>draw(index);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   const params=new URLSearchParams(location.search);
   let f=Number(params.get('frame_id'));
   const note=$('reviewNote');
@@ -100,8 +87,10 @@ async function load(){
       if(!f&&$('reviewed').checked)f=marks.keys().next().value;
     }
   }catch{note.hidden=false;note.textContent='Saved marks unavailable. Showing the raw pose.'}
+  const first=Math.max(0,data.frames.findIndex(r=>r.frame===f));
+  timeline=createTimeline({frames:data.frames.map(r=>r.frame),fps:data.fps,start:first,onFrame:draw,onSettle:settle});
   await loadPath(data,seek,()=>draw(index));
-  draw(Math.max(0,data.frames.findIndex(r=>r.frame===f)));
+  draw(first);settle(data.frames[first].frame);
   $('viewer').hidden=false;$('loading').hidden=true;
 }
 // The court-path panel and its labels follow the page theme without a reload.

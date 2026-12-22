@@ -23,11 +23,11 @@ small span {margin-left:14px;font-weight:600;color:#ffe241} small span+span {col
 
 /* Scrub: the native range keeps its exact frame mapping; the honey fill shows progress. */
 #scrub {display:block;width:100%;height:26px;margin:16px 0 4px;accent-color:var(--accent);cursor:pointer}
-#viewer>.controls {margin-top:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-#viewer>.controls>div {gap:8px}
+#viewer .timeline>.controls {margin-top:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#viewer .timeline>.controls>.row {gap:8px}
 #play {min-width:84px}
-#frame {font-size:22px;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
-#viewer>.controls label {font-weight:500}
+#stamp {font-size:22px;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+#viewer .timeline>.controls label {font-weight:500}
 
 #footPanel {margin:0 0 14px;padding:14px 0;border-bottom:1px solid var(--line)}
 .trackbar {display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;font-size:15.5px;color:var(--ink)}
@@ -60,12 +60,12 @@ small span {margin-left:14px;font-weight:600;color:#ffe241} small span+span {col
 @media(max-width:760px){
   #footJumps .button,#jumps .button,.heading>.button {min-height:44px}
   .trackbar label,#reviewOption:not([hidden]) {min-height:44px}
-  #viewer>.controls label {min-height:44px;display:inline-flex;align-items:center;gap:8px}
+  #viewer .timeline>.controls label {min-height:44px;display:inline-flex;align-items:center;gap:8px}
 }
 @media(max-width:620px){
   .pictures{grid-template-columns:1fr 1fr;gap:2px;border-radius:var(--r-m)}
   .pictures h2{padding:6px 8px;font-size:13.5px;min-height:53px;flex-wrap:wrap;gap:2px 8px}
   small span{margin-left:0;margin-right:8px}
   .controls{gap:10px}
-  #frame{width:100%;font-size:19px}
+  #stamp{width:100%;font-size:19px}
 }
