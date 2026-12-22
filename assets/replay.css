@@ -2,3 +2,5 @@
 #examples{gap:6px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 #examples>span{margin-right:6px}
 #study.focus #source{cursor:default}
+/* The estimated recording camera, under the player status. */
+#camera-info{margin:0;padding:0 16px 12px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

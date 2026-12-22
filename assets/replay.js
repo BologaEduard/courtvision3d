@@ -28,8 +28,8 @@ const atlas = new Image();
 let data, reviewed, crop = null, view = 'team', renderer, index = 0, timeline;
 let yaw = -1.25, pitch = .62, zoom = 1, preset = 'reset', drag, selected = 'T34', show = 'all';
 const players = [];
-let well = null;
-addEventListener('cv3d-theme', () => { well = null; });
+let well = null, markInk = null, mark = null;
+addEventListener('cv3d-theme', () => { well = null; markInk = null; });
 
 const world = p => new T.Vector3(p[0], 15-p[1], p[2]);
 
@@ -93,6 +93,50 @@ function build() {
   }
 }
 
+// The recording camera as estimated frame by frame (R_cam_to_court columns: right, down, forward): a
+// viewing pyramid 1 m deep with a tick on the image's top edge, and a dashed trail through all 55 centres.
+// It is drawn in the 3D court and hidden in Camera view, which looks out of it.
+const LENS = 1;
+function buildCameraMark() {
+  const lines = new T.LineBasicMaterial({transparent: true, opacity: .9});
+  const glass = new T.MeshBasicMaterial({transparent: true, opacity: .16, side: T.DoubleSide, depthWrite: false});
+  const trailInk = new T.LineDashedMaterial({dashSize: .06, gapSize: .05, transparent: true, opacity: .5});
+  const buffer = n => new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n*3), 3));
+  const pyramid = new T.LineSegments(buffer(20), lines), lens = new T.Mesh(buffer(6), glass);
+  const trail = new T.Line(new T.BufferGeometry().setFromPoints(data.cameras.map(c => world(c.centre_m))), trailInk);
+  trail.computeLineDistances();
+  const group = new T.Group(); group.add(pyramid, lens, trail); scene.add(group);
+  mark = {group, pyramid, lens, trail, materials: [lines, glass, trailInk]};
+}
+
+function placeCamera() {
+  const on = $('camera-mark').checked, c = data.cameras[index], R = c.R_cam_to_court;
+  mark.group.visible = on && preset !== 'match';
+  $('camera-info').hidden = !on;
+  $('camera-info').textContent = cameraText(index);
+  if (!markInk) { markInk = cssColor('--ink') || '#14243a'; for (const m of mark.materials) m.color.set(markInk); }
+  // Image pixel (u, v) at depth LENS -> scene point; the scene flips the court's y axis.
+  const C = world(c.centre_m), f = c.focal_px, [cx, cy] = data.principal_px;
+  const axis = i => new T.Vector3(R[0][i], -R[1][i], R[2][i]);
+  const at = (u, v) => C.clone().addScaledVector(axis(0), (u-cx)/f*LENS).addScaledVector(axis(1), (v-cy)/f*LENS).addScaledVector(axis(2), LENS);
+  const [a, b, d, e] = [at(-.5, -.5), at(W-.5, -.5), at(W-.5, H-.5), at(-.5, H-.5)];
+  const top = [at(W*.4, -.5), at(W/2-.5, -.5-H*.18), at(W*.6, -.5)];
+  const write = (mesh, pts) => { mesh.geometry.attributes.position.copyArray(pts.flatMap(p => [p.x, p.y, p.z])); mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.computeBoundingSphere(); };
+  write(mark.pyramid, [C, a, C, b, C, d, C, e, a, b, b, d, d, e, e, a, top[0], top[1], top[1], top[2]]);
+  write(mark.lens, [a, b, d, a, d, e]);
+}
+
+// The camera line under the status: height, pan (0 = square to the far sideline), tilt and field of view.
+function cameraText(i) {
+  const c = data.cameras[i], R = c.R_cam_to_court, f = c.focal_px, [cx, cy] = data.principal_px;
+  const deg = r => r*180/Math.PI, fov = (p, q) => deg(Math.atan(p/f)+Math.atan(q/f)).toFixed(0);
+  const pan = deg(Math.atan2(R[0][2], -R[1][2])), tilt = -deg(Math.asin(R[2][2]));
+  const side = Math.abs(pan).toFixed(1) === '0.0' ? '' : pan > 0 ? ' right' : ' left';
+  return 'Recording camera: '+c.centre_m[2].toFixed(2)+' m high, pan '+Math.abs(pan).toFixed(1)+'°'+side
+    +', tilt '+tilt.toFixed(1)+'° down, field of view '+fov(cx+.5, W-.5-cx)+'° × '+fov(cy+.5, H-.5-cy)
+    +'°. Estimated frame by frame from the tracked court, with no ground truth.';
+}
+
 function setup() {
   renderer = new T.WebGLRenderer({canvas, antialias: true});
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
@@ -102,6 +146,7 @@ function setup() {
   sun.position.set(6, 5, 9); scene.add(sun);
   court(scene, renderer);
   build();
+  buildCameraMark();
 }
 
 function visible(p) { return show === 'all' || p.team === show; }
@@ -217,6 +262,7 @@ function draw() {
     const pts = pose(p);
     if (p.identity === selected) sel = pts[17];
   }
+  placeCamera();
   if (preset === 'match') matchCamera();
   else {
     const follow = $('follow').checked && sel && visible(players.find(p => p.identity === selected));
@@ -317,7 +363,7 @@ async function start() {
     $('roster').append(b);
   }
   updateNavigation(data.frames[index]);
-  $('overlay').onchange = $('follow').onchange = draw;
+  $('overlay').onchange = $('follow').onchange = $('camera-mark').onchange = draw;
   for (const [id, angles] of Object.entries({reset: [-1.25, .62], side: [-Math.PI/2, .2], top: [-Math.PI/2, Math.PI/2-.001]})) {
     $(id).onclick = () => { preset = id; [yaw, pitch] = angles; zoom = 1; draw(); };
   }
@@ -422,6 +468,14 @@ async function start() {
       [index, preset] = keep; draw(); return out;
     },
     overlay: (id, i) => framePoints(players.find(q => q.identity === id), i),
+    cameraMark() {
+      const p = mark.pyramid.geometry.attributes.position.array, l = mark.lens.geometry.attributes.position.array;
+      const apex = [p[0], p[1], p[2]], mid = [0, 1, 2].map(k => (l[k]+l[6+k])/2);
+      const v = mid.map((m, k) => m-apex[k]), n = Math.hypot(...v);
+      const t = mark.trail.geometry.attributes.position.array;
+      return {visible: mark.group.visible, frame: data.frames[index], apex, forward: v.map(x => x/n),
+        trail: Array.from({length: t.length/3}, (_, i) => [t[3*i], t[3*i+1], t[3*i+2]])};
+    },
     state: () => ({index, selected, preset, show, view, frame: data.frames[index], crop})
   };
 }

@@ -41,7 +41,8 @@
 <div class="group" role="group" aria-label="Camera preset">
 <button id="reset" title="Reset orbit and zoom">Orbit</button><button id="side">Sideline</button><button id="top">Top</button><button id="match" title="The view of the recording camera">Camera view</button></div>
 <label><input id="follow" type="checkbox"> Follow selected</label>
-<label id="overlayLabel"><input type="checkbox" id="overlay" checked> Pose overlay</label></div>
+<label id="overlayLabel"><input type="checkbox" id="overlay" checked> Pose overlay</label>
+<label><input id="camera-mark" type="checkbox" checked> Recording camera</label></div>
 <div class="row"><span>Show</span><div class="group" role="group" aria-label="Show teams">
 <button id="all" aria-pressed="true">Both teams</button><button id="black" aria-pressed="false">Black</button><button id="white" aria-pressed="false">White</button></div></div>
 <div class="row" id="export"><span>Export</span><button id="snapshot" title="Camera frame and 3D view side by side">Save frame as PNG</button></div>
@@ -49,6 +50,7 @@
 <div class="row" id="roster" role="group" aria-label="Select a player"><span>Players</span></div>
 <div class="row" id="examples" hidden><span>Review frames</span></div>
 <p id="status" role="status"></p>
+<p id="camera-info"></p>
 </div>
 <p class="hint">Drag to rotate. Scroll to zoom. Space plays or pauses. Use ← and → to step through frames. Select a player in the list or in the camera frame, then choose Focus to follow them.</p>
 <p class="hint">Single-camera estimate. #16 uses the fit with hand-checked foot contacts; the other players are fitted without manual marks. Feet are kept near the floor, so short jumps are not shown. A faded skeleton means the player was not detected in that frame and the position is bridged from the neighbouring frames.</p>

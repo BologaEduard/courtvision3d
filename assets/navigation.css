@@ -3,7 +3,7 @@
    Not sticky: nothing may cover a precision image while it is hovered. Heights stay whole pixels. */
 header.topbar {
   position: relative; z-index: 40;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 24px;
+  display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 24px;
   width: min(100% - 24px, 1776px); height: 76px; min-height: 76px; margin: 12px auto 0; padding: 0 16px 0 22px;
   border-radius: 22px; border: 1px solid var(--glass-edge);
   background: linear-gradient(180deg, var(--glass-hi), var(--glass));
