@@ -1,5 +1,5 @@
 const el=id=>document.getElementById(id);
-let frames;
+let frames,length,left,x0;
 const labels={manual:'Reviewed support',estimated:'Estimated support',interpolated:'Interpolated position'};
 const lightInks={manual:'#175da4',estimated:'#006855',interpolated:'#9a480e'};
 // Same three categories, lightened so labels and dots keep contrast on the dark theme.
@@ -19,10 +19,14 @@ export async function loadPath(motion,seek,refresh){
     const response=await fetch('/assets/foot-track.json',{cache:'no-store'});
     if(!response.ok)throw Error();
     const data=await response.json();
-    if(data.source_sha256!==motion.source_sha256 || data.track!==34 ||
+    if(data.source_sha256!==motion.source_sha256 || data.track!==34 || !(data.court_m?.[0]>0) ||
        data.frames.length!==motion.frames.length ||
        data.frames.some((p,i)=>p.frame!==motion.frames[i].frame || !labels[p.source] ||
          !p.xy_m.every(Number.isFinite) || !p.left || !p.right))throw Error();
+    // Court drawing: 22 px per metre, centred in the 720 px panel; the detail window shows 4 m by 2 m.
+    length=data.court_m[0];left=360-11*length;
+    const xs=data.frames.map(p=>p.xy_m[0]);
+    x0=Math.round(Math.min(...xs)+Math.max(...xs))/2-2;
     frames=data.frames;
     el('courtPanel').hidden=el('footPanel').hidden=false;
     document.querySelector('.pictures').classList.add('with-path');
@@ -45,28 +49,28 @@ function court(row){
   const ink=inks[row.source];
   c.fillStyle=chrome.paper;c.fillRect(0,0,720,720);
   c.save();
-  c.translate(52,21);c.scale(22,22);
-  c.fillStyle='#ecdbbc';c.fillRect(0,0,28,15);
+  c.translate(left,21);c.scale(22,22);
+  c.fillStyle='#ecdbbc';c.fillRect(0,0,length,15);
   c.strokeStyle='#685c48';c.lineWidth=.11;
-  c.strokeRect(0,0,28,15);line(14,0,14,15);
-  c.beginPath();c.arc(14,7.5,1.8,0,Math.PI*2);c.stroke();
+  c.strokeRect(0,0,length,15);line(length/2,0,length/2,15);
+  c.beginPath();c.arc(length/2,7.5,1.8,0,Math.PI*2);c.stroke();
   for(let i=0;i<2;i++){
     c.save();
-    if(i){c.translate(28,0);c.scale(-1,1);}
-    c.strokeRect(0,5.05,6.24,4.9);
-    c.beginPath();c.arc(6.24,7.5,1.8,-Math.PI/2,Math.PI/2);c.stroke();
+    if(i){c.translate(length,0);c.scale(-1,1);}
+    c.strokeRect(0,5.05,5.8,4.9);
+    c.beginPath();c.arc(5.8,7.5,1.8,-Math.PI/2,Math.PI/2);c.stroke();
     line(1.2,6.6,1.2,8.4);dot(1.575,7.5,.23,'#83451b');
     c.restore();
   }
   c.strokeStyle='#1f405a';c.setLineDash([.2,.15]);
-  c.strokeRect(5.5,7.5,4,2);
+  c.strokeRect(x0,7.5,4,2);
   c.restore();
   const [x,y]=row.xy_m;
-  dot(52+x*22,21+y*22,12,'white');dot(52+x*22,21+y*22,8,ink);
+  dot(left+x*22,21+y*22,12,'white');dot(left+x*22,21+y*22,8,ink);
   c.fillStyle=chrome.ink;c.font='bold 27px system-ui';
   c.fillText('Path detail',52,394);
   c.font='24px system-ui';c.fillText('0.5 m grid',541,394);
-  const zoom=([u,v])=>[68+(u-5.5)*146,414+(v-7.5)*146];
+  const zoom=([u,v])=>[68+(u-x0)*146,414+(v-7.5)*146];
   c.lineWidth=2;c.strokeStyle=chrome.grid;
   for(let i=0;i<=8;i++)line(68+i*73,414,68+i*73,706);
   for(let i=0;i<=4;i++)line(68,414+i*73,652,414+i*73);

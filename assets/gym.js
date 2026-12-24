@@ -80,30 +80,31 @@ function basket(){
   finish();return rig;
 }
 
-export function gym(scene){
+export function gym(scene,length){
+  const mid=length/2;
   for(const side of [0,1]){
-    const rig=basket();rig.rotation.z=side*Math.PI;rig.position.set(side*28,7.5,0);scene.add(rig);
+    const rig=basket();rig.rotation.z=side*Math.PI;rig.name='basket';rig.position.set(side*length,7.5,0);scene.add(rig);
   }
   const hall=new T.Group(),{box,bar,finish}=batch(hall);
   const apron=batch(scene);
   for(const s of [-1,1]){
-    apron.box(14+s*16.35,7.5,-.07,2.7,18,.14,0x18374c);
-    apron.box(14,7.5+s*8.75,-.07,30,.5,.14,0x18374c);
+    apron.box(mid+s*(mid+2.35),7.5,-.07,2.7,18,.14,0x18374c);
+    apron.box(mid,7.5+s*8.75,-.07,length+2,.5,.14,0x18374c);
   }
-  apron.box(14,7.5,-.14,30,17,.03,0x18374c);
+  apron.box(mid,7.5,-.14,length+2,17,.03,0x18374c);
   apron.finish();
-  box(14,7.5,-.105,37,24,.13,0x25445b);
+  box(mid,7.5,-.105,37,24,.13,0x25445b);
   for(const s of [-1,1]){
     const y=7.5+s*11.85;
-    box(14,y,4.2,37,.2,8.4,0x718598);
+    box(mid,y,4.2,37,.2,8.4,0x718598);
     for(let i=0;i<10;i++){
-      const x=-2.2+i*3.6;
+      const x=mid-16.2+i*3.6;
       box(x,y-s*.13,5.87,3.36,.06,2.54,0xc0d9e7);
       box(x,y-s*.2,5.87,.052,.065,2.54,steel);
       box(x,y-s*.2,5.87,3.36,.065,.052,steel);
       box(x-1.8,y-s*.2,4.18,.19,.3,8.36,0x364f62);
     }
-    for(const x of [3.4,14,24.6]){
+    for(const x of [mid-10.6,mid,mid+10.6]){
       for(let j=0;j<4;j++){
         const z=.2+j*.39,cy=7.5+s*(8.8+j*.78);
         box(x,cy,z/2,9.12,.8,z,0x344c60);
@@ -120,7 +121,7 @@ export function gym(scene){
         bar([a,7.5+s*8.8,1.2],[a,7.5+s*11.14,2.37],.026,steel);
       }
     }
-    const x=14+s*18.36;
+    const x=mid+s*18.36;
     box(x,7.5,4.2,.22,23.7,8.4,0x919faa);
     for(let j=0;j<23;j++){
       box(x-s*.19,j-3.5,1.15,.18,.98,2.3,navy);

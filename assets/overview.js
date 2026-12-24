@@ -130,7 +130,9 @@ const loadPlayers = () => load($('stage-reconstruct'), 'Loading players…', '3D
 // ---------- Replay: live top view of every pelvis path ----------
 const canvas = $('ov-court'), ctx = canvas.getContext('2d');
 const playButton = $('ov-play');
-const MARGIN = 1.5, WORLD = [28 + 2 * MARGIN, 15 + 2 * MARGIN];
+// The replay data's court: 26 by 15 m with a 5.80 m key and rings 1.575 m from the baselines.
+const LENGTH = 26, KEY = 5.8, RING = 1.575;
+const MARGIN = 1.5, WORLD = [LENGTH + 2 * MARGIN, 15 + 2 * MARGIN];
 const TRAIL = 14, HOLD = 36;
 const TEAM = {black: ['#161b21', '#f8fbff'], white: ['#ffffff', '#142330']};
 let team = null, paths = [], frameIds = [], t = 0, playing = false, last = 0, colours = {}, scale = 1, ox = 0, oy = 0;
@@ -158,26 +160,26 @@ const X = x => ox + (x + MARGIN) * scale, Y = y => oy + (y + MARGIN) * scale;
 function drawCourt() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = colours.floor;
-  ctx.fillRect(X(0), Y(0), 28 * scale, 15 * scale);
+  ctx.fillRect(X(0), Y(0), LENGTH * scale, 15 * scale);
   ctx.fillStyle = colours.paint;
-  ctx.fillRect(X(0), Y(5.05), 6.24 * scale, 4.9 * scale);
-  ctx.fillRect(X(21.76), Y(5.05), 6.24 * scale, 4.9 * scale);
+  ctx.fillRect(X(0), Y(5.05), KEY * scale, 4.9 * scale);
+  ctx.fillRect(X(LENGTH - KEY), Y(5.05), KEY * scale, 4.9 * scale);
   ctx.strokeStyle = colours.line;
   ctx.lineWidth = Math.max(1, scale * .07);
   ctx.beginPath();
-  ctx.rect(X(0), Y(0), 28 * scale, 15 * scale);
-  ctx.moveTo(X(14), Y(0)); ctx.lineTo(X(14), Y(15));
-  ctx.rect(X(0), Y(5.05), 6.24 * scale, 4.9 * scale);
-  ctx.rect(X(21.76), Y(5.05), 6.24 * scale, 4.9 * scale);
-  ctx.moveTo(X(14) + 1.8 * scale, Y(7.5)); ctx.arc(X(14), Y(7.5), 1.8 * scale, 0, Math.PI * 2);
-  ctx.moveTo(X(6.24), Y(5.7)); ctx.arc(X(6.24), Y(7.5), 1.8 * scale, -Math.PI / 2, Math.PI / 2);
-  ctx.moveTo(X(21.76), Y(5.7)); ctx.arc(X(21.76), Y(7.5), 1.8 * scale, -Math.PI / 2, Math.PI / 2, true);
+  ctx.rect(X(0), Y(0), LENGTH * scale, 15 * scale);
+  ctx.moveTo(X(LENGTH / 2), Y(0)); ctx.lineTo(X(LENGTH / 2), Y(15));
+  ctx.rect(X(0), Y(5.05), KEY * scale, 4.9 * scale);
+  ctx.rect(X(LENGTH - KEY), Y(5.05), KEY * scale, 4.9 * scale);
+  ctx.moveTo(X(LENGTH / 2) + 1.8 * scale, Y(7.5)); ctx.arc(X(LENGTH / 2), Y(7.5), 1.8 * scale, 0, Math.PI * 2);
+  ctx.moveTo(X(KEY), Y(5.7)); ctx.arc(X(KEY), Y(7.5), 1.8 * scale, -Math.PI / 2, Math.PI / 2);
+  ctx.moveTo(X(LENGTH - KEY), Y(5.7)); ctx.arc(X(LENGTH - KEY), Y(7.5), 1.8 * scale, -Math.PI / 2, Math.PI / 2, true);
   ctx.stroke();
   ctx.strokeStyle = colours.hoop;
   ctx.lineWidth = Math.max(1.2, scale * .09);
   ctx.beginPath();
-  ctx.moveTo(X(1.575) + .23 * scale, Y(7.5)); ctx.arc(X(1.575), Y(7.5), .23 * scale, 0, Math.PI * 2);
-  ctx.moveTo(X(26.425) + .23 * scale, Y(7.5)); ctx.arc(X(26.425), Y(7.5), .23 * scale, 0, Math.PI * 2);
+  ctx.moveTo(X(RING) + .23 * scale, Y(7.5)); ctx.arc(X(RING), Y(7.5), .23 * scale, 0, Math.PI * 2);
+  ctx.moveTo(X(LENGTH - RING) + .23 * scale, Y(7.5)); ctx.arc(X(LENGTH - RING), Y(7.5), .23 * scale, 0, Math.PI * 2);
   ctx.stroke();
   // The single broadcast camera, from the replay's first camera centre: a small wedge facing the court.
   const cam = team?.cameras?.[0]?.centre_m;

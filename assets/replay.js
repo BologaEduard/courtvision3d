@@ -144,7 +144,7 @@ function setup() {
   themeScene(scene, hemi, draw);
   const sun = new T.DirectionalLight(0xfff4e3, 2);
   sun.position.set(6, 5, 9); scene.add(sun);
-  court(scene, renderer);
+  court(scene, renderer, data.court.size_m[0]);
   build();
   buildCameraMark();
 }
@@ -257,7 +257,7 @@ function overlay() {
 }
 
 function draw() {
-  let aim = new T.Vector3(14, 7.5, 0), sel = null;
+  let aim = new T.Vector3(data.court.size_m[0]/2, 7.5, 0), sel = null;
   for (const p of players) {
     const pts = pose(p);
     if (p.identity === selected) sel = pts[17];
@@ -475,6 +475,12 @@ async function start() {
       const t = mark.trail.geometry.attributes.position.array;
       return {visible: mark.group.visible, frame: data.frames[index], apex, forward: v.map(x => x/n),
         trail: Array.from({length: t.length/3}, (_, i) => [t[3*i], t[3*i+1], t[3*i+2]])};
+    },
+    court() {
+      const all = name => scene.children.filter(o => o.name === name).map(o => o.position.toArray());
+      const d = camera.getWorldDirection(new T.Vector3()), t = -camera.position.z/d.z;
+      return {length: scene.children.find(o => o.name === 'floor').geometry.parameters.width-2, floor: all('floor')[0],
+        baskets: all('basket').map(p => p[0]), aim: camera.position.clone().addScaledVector(d, t).toArray()};
     },
     state: () => ({index, selected, preset, show, view, frame: data.frames[index], crop})
   };
