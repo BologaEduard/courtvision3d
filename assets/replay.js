@@ -28,7 +28,7 @@ const atlas = new Image();
 let data, reviewed, crop = null, view = 'team', renderer, index = 0, timeline;
 let yaw = -1.25, pitch = .62, zoom = 1, preset = 'reset', drag, selected = 'T34', show = 'all';
 const players = [];
-let well = null, markInk = null, mark = null;
+let well = null, markInk = null, mark = null, hall;
 addEventListener('cv3d-theme', () => { well = null; markInk = null; });
 
 const world = p => new T.Vector3(p[0], 15-p[1], p[2]);
@@ -144,7 +144,7 @@ function setup() {
   themeScene(scene, hemi, draw);
   const sun = new T.DirectionalLight(0xfff4e3, 2);
   sun.position.set(6, 5, 9); scene.add(sun);
-  court(scene, renderer, data.court.size_m[0]);
+  hall = court(scene, renderer, data.court.size_m[0]);
   build();
   buildCameraMark();
 }
@@ -273,6 +273,7 @@ function draw() {
     camera.lookAt(aim);
     camera.updateProjectionMatrix();
   }
+  hall.openTowards(camera.position);
   render();
   overlay();
   const frame = data.frames[index], p = players.find(q => q.identity === selected);
@@ -481,6 +482,18 @@ async function start() {
       const d = camera.getWorldDirection(new T.Vector3()), t = -camera.position.z/d.z;
       return {length: scene.children.find(o => o.name === 'floor').geometry.parameters.width-2, floor: all('floor')[0],
         baskets: all('basket').map(p => p[0]), aim: camera.position.clone().addScaledVector(d, t).toArray()};
+    },
+    // Sides of the hall left out of the view, and players with a drawn part of the hall in front of them.
+    hall() {
+      const parts = hall.children.filter(o => o.visible), ray = new T.Raycaster();
+      const blocked = players.filter(visible).filter(p => {
+        return p.joints.some(j => {
+          const to = j.getWorldPosition(new T.Vector3()).sub(camera.position);
+          ray.set(camera.position, to.clone().normalize()); ray.far = to.length();
+          return ray.intersectObjects(parts, true).length > 0;
+        });
+      }).map(p => p.identity);
+      return {blocked, open: hall.children.filter(o => !o.visible).map(o => o.name)};
     },
     state: () => ({index, selected, preset, show, view, frame: data.frames[index], crop})
   };

@@ -85,7 +85,9 @@ export function gym(scene,length){
   for(const side of [0,1]){
     const rig=basket();rig.rotation.z=side*Math.PI;rig.name='basket';rig.position.set(side*length,7.5,0);scene.add(rig);
   }
-  const hall=new T.Group(),{box,bar,finish}=batch(hall);
+  const hall=new T.Group();
+  // Four sides, so the one between the viewer and the court can be left out.
+  const side=name=>{const g=new T.Group();g.name=name;hall.add(g);return batch(g)};
   const apron=batch(scene);
   for(const s of [-1,1]){
     apron.box(mid+s*(mid+2.35),7.5,-.07,2.7,18,.14,0x18374c);
@@ -93,8 +95,9 @@ export function gym(scene,length){
   }
   apron.box(mid,7.5,-.14,length+2,17,.03,0x18374c);
   apron.finish();
-  box(mid,7.5,-.105,37,24,.13,0x25445b);
+  const base=side('base');base.box(mid,7.5,-.105,37,24,.13,0x25445b);base.finish();
   for(const s of [-1,1]){
+    const {box,bar,finish}=side(s<0?'near':'far'),end=side(s<0?'left':'right');
     const y=7.5+s*11.85;
     box(mid,y,4.2,37,.2,8.4,0x718598);
     for(let i=0;i<10;i++){
@@ -122,15 +125,21 @@ export function gym(scene,length){
       }
     }
     const x=mid+s*18.36;
-    box(x,7.5,4.2,.22,23.7,8.4,0x919faa);
+    end.box(x,7.5,4.2,.22,23.7,8.4,0x919faa);
     for(let j=0;j<23;j++){
-      box(x-s*.19,j-3.5,1.15,.18,.98,2.3,navy);
-      box(x-s*.13,j-3.5,5.6,.06,.956,4.2,0x899aa7);
+      end.box(x-s*.19,j-3.5,1.15,.18,.98,2.3,navy);
+      end.box(x-s*.13,j-3.5,5.6,.06,.956,4.2,0x899aa7);
     }
-    for(const z of [2.42,3.36,7.83])box(x-s*.16,7.5,z,.1,23.65,.085,0x324a5a);
-    for(const j of [0,5,10,15])box(x-s*.27,j,4.2,.28,.26,8.4,0x374f62);
-    box(x-s*.21,7.5,3.1,.035,23.7,.075,0xd18a50);
+    for(const z of [2.42,3.36,7.83])end.box(x-s*.16,7.5,z,.1,23.65,.085,0x324a5a);
+    for(const j of [0,5,10,15])end.box(x-s*.27,j,4.2,.28,.26,8.4,0x374f62);
+    end.box(x-s*.21,7.5,3.1,.035,23.7,.075,0xd18a50);
+    finish();end.finish();
   }
-  finish();scene.add(hall);
+  scene.add(hall);
+  // Leave out every side the viewer at p stands behind.
+  hall.openTowards=p=>{
+    const dx=p.x-mid,dy=p.y-7.5,out={left:dx<-18,right:dx>18,near:dy<-11.6,far:dy>11.6};
+    for(const g of hall.children)g.visible=!out[g.name];
+  };
   return hall;
 }
